@@ -1,0 +1,16 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/qc/farming-logs?organizationId=12&plotId=5"
+method: GET
+queryParams:
+  organizationId: "12"
+  plotId: "5"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessQC}}"
+scripts:
+  - type: afterResponse
+    code: ""
+    language: text/javascript
+order: 1000
