@@ -6,6 +6,58 @@ import 'package:path/path.dart' as p;
 class PlotCache {
   Database? _db;
 
+  Future<void> _addLocationSyncColumns(DatabaseExecutor db) async {
+    final columns = (await db.rawQuery(
+      'PRAGMA table_info(farming_log_locations)',
+    )).map((column) => column['name'] as String).toSet();
+
+    if (!columns.contains('sync_status')) {
+      await db.execute('''
+        ALTER TABLE farming_log_locations
+        ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK (
+          sync_status IN (
+            'PENDING',
+            'SYNCING',
+            'SYNCED',
+            'FAILED'
+          )
+        )
+      ''');
+    }
+
+    if (!columns.contains('last_error')) {
+      await db.execute('''
+        ALTER TABLE farming_log_locations
+        ADD COLUMN last_error TEXT
+      ''');
+    }
+
+    if (!columns.contains('server_received_at')) {
+      await db.execute('''
+        ALTER TABLE farming_log_locations
+        ADD COLUMN server_received_at TEXT
+      ''');
+    }
+
+    final indexes = await db.rawQuery(
+      """
+      SELECT name FROM sqlite_master
+      WHERE type = 'index'
+        AND name = ?
+        AND tbl_name = ?
+      """,
+      ['idx_locations_sync', 'farming_log_locations'],
+    );
+
+    if (indexes.isEmpty) {
+      await db.execute('''
+        CREATE INDEX idx_locations_sync
+        ON farming_log_locations(user_id, sync_status)
+      ''');
+    }
+  }
+
   // Tạo bảng farming_log_locations
   Future<void> _createFarmingLogLocations(DatabaseExecutor db) async {
     await db.execute('''
@@ -38,35 +90,6 @@ class PlotCache {
   ''');
   }
 
-  Future<void> _addLocationSyncColumns(DatabaseExecutor db) async {
-    await db.execute('''
-      ALTER TABLE farming_log_locations
-      ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'PENDING'
-      CHECK (
-        sync_status IN (
-          'PENDING',
-          'SYNCING',
-          'SYNCED',
-          'FAILED'
-        )
-      )
-    ''');
-
-    await db.execute('''
-      ALTER TABLE farming_log_locations
-      ADD COLUMN last_error TEXT
-    ''');
-
-    await db.execute('''
-      ALTER TABLE farming_log_locations
-      ADD COLUMN server_received_at TEXT
-    ''');
-
-    await db.execute('''
-      CREATE INDEX idx_farming_log_locations_sync
-      ON farming_log_locations(user_id, sync_status)
-    ''');
-  }
   //tạo bảng farming_log_photos
 
   Future<void> _createFarmingLogPhotos(DatabaseExecutor db) async {
@@ -285,8 +308,6 @@ class PlotCache {
 
       // Bảng mới khi nâng cấp lên version 6
       await _createFarmingLogLocations(db);
-
-      // Bảng mới khi nâng cấp lên version 7
       await _addLocationSyncColumns(db);
     },
     onUpgrade: (db, oldVersion, newVersion) async {

@@ -1,0 +1,9 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/api/v1/me/farming-logs/11
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 1000

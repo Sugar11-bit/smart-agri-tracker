@@ -1,0 +1,9 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/me/farming-logs/11/photos/6"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 2000
