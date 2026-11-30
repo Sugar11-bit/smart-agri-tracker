@@ -9,10 +9,14 @@ import 'package:flutter/material.dart';
 import '../../../core/security/token_storage.dart';
 import '../data/plots_repository.dart';
 
+import '../../qc/data/qc_farming_log_repository.dart';
+import '../../qc/presentation/qc_farming_log_list_screen.dart';
+
 /// Assigned plots and the status of the latest Backend request.
 class MyPlotsScreen extends StatelessWidget {
   final PlotCache cache;
   final FarmerCatalogRepository catalogRepository;
+  final QcFarmingLogRepository qcRepository;
   final Session session;
   final PlotsResult? result;
   final bool busy;
@@ -24,6 +28,7 @@ class MyPlotsScreen extends StatelessWidget {
     super.key,
     required this.cache,
     required this.catalogRepository,
+    required this.qcRepository,
     required this.session,
     required this.result,
     required this.busy,
@@ -93,8 +98,26 @@ class MyPlotsScreen extends StatelessWidget {
 
                       trailing: const Icon(Icons.chevron_right),
 
-                      onTap: !busy && plot['role'] == 'FARMER'
+                      onTap:
+                          !busy &&
+                              (plot['role'] == 'QC' || plot['role'] == 'FARMER')
                           ? () {
+                              if (plot['role'] == 'QC') {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => QcFarmingLogListScreen(
+                                      organizationId:
+                                          plot['organizationId'] as int,
+                                      plotId: plot['plotId'] as int,
+                                      plotName: plot['plotName'] as String,
+                                      token: session.token,
+                                      repository: qcRepository,
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(

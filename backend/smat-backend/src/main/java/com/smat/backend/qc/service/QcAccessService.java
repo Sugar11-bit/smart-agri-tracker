@@ -70,6 +70,7 @@ public class QcAccessService {
                   AND m.is_active = TRUE
                   AND m.role = 'QC'
                   AND pa.ended_at IS NULL
+                  AND pa.assigned_at <= CURRENT_TIMESTAMP
                   AND p.status = 'ACTIVE'
                   AND o.status = 'ACTIVE'
             )
@@ -129,6 +130,7 @@ public class QcAccessService {
                   AND m.is_active = TRUE
                   AND m.role = 'QC'
                   AND pa.ended_at IS NULL
+                  AND pa.assigned_at <= CURRENT_TIMESTAMP
                   AND p.status = 'ACTIVE'
                   AND o.status = 'ACTIVE'
             )
