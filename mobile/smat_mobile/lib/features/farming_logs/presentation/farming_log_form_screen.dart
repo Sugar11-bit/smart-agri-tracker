@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../pesticide/models/pesticide_application_model.dart';
 import '../data/farming_log_photo_model.dart';
 import '../data/farming_log_photo_storage.dart';
 
@@ -46,6 +47,14 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
   final FarmingLogPhotoStorage _photoStorage = FarmingLogPhotoStorage();
 
   final List<XFile> _selectedPhotos = [];
+
+  final _productNameController = TextEditingController();
+  final _activeIngredientController = TextEditingController();
+  final _appliedDoseController = TextEditingController();
+  final _doseUnitController = TextEditingController();
+  final _phiDaysController = TextEditingController();
+  final _sourceReferenceController = TextEditingController();
+  final _pesticideNotesController = TextEditingController();
 
   bool pickingPhoto = false;
 
@@ -170,6 +179,14 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
     }
   }
 
+  String? _optionalText(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  String? get _appliedDose =>
+      _optionalText(_appliedDoseController)?.replaceAll(',', '.');
+
   Future<void> saveLog() async {
     if (!formKey.currentState!.validate()) return;
     if (saving || pickingPhoto || _loadingGps) return;
@@ -192,6 +209,22 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
       clientCreatedAt: DateTime.now().toUtc().toIso8601String(),
     );
 
+    final pesticideApplications = [
+      if (log.activityType == 'SPRAYING')
+        PesticideApplicationModel(
+          localApplicationId: const Uuid().v4(),
+          farmingLogLocalId: log.localId,
+          userId: log.userId,
+          productName: _productNameController.text.trim(),
+          activeIngredient: _optionalText(_activeIngredientController),
+          appliedDose: _appliedDose,
+          doseUnit: _optionalText(_doseUnitController),
+          phiDays: int.tryParse(_phiDaysController.text.trim()),
+          sourceReference: _optionalText(_sourceReferenceController),
+          notes: _optionalText(_pesticideNotesController),
+        ),
+    ];
+
     setState(() => saving = true);
 
     final photos = <FarmingLogPhotoModel>[];
@@ -207,7 +240,9 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
               accuracyMeters: reading.accuracyMeters,
               capturedAt: reading.capturedAt,
             );
-      if (_selectedPhotos.isEmpty && location == null) {
+      if (_selectedPhotos.isEmpty &&
+          location == null &&
+          pesticideApplications.isEmpty) {
         await widget.repository.createLog(log);
       } else {
         for (final source in _selectedPhotos) {
@@ -226,6 +261,7 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
           log: log,
           photos: photos,
           location: location,
+          pesticideApplications: pesticideApplications,
         );
       }
     } catch (error) {
@@ -257,7 +293,115 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
   @override
   void dispose() {
     notesController.dispose();
+    _productNameController.dispose();
+    _activeIngredientController.dispose();
+    _appliedDoseController.dispose();
+    _doseUnitController.dispose();
+    _pesticideNotesController.dispose();
+    _phiDaysController.dispose();
+    _sourceReferenceController.dispose();
     super.dispose();
+  }
+
+  Widget _pesticideField({
+    required TextEditingController controller,
+    required String label,
+    int? maxLength,
+    TextInputType? keyboardType,
+    FormFieldValidator<String>? validator,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: TextFormField(
+        controller: controller,
+        enabled: !saving,
+        maxLength: maxLength,
+        keyboardType: keyboardType,
+        validator: validator,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _pesticideFields() {
+    return [
+      const Text('Thông tin thuốc bảo vệ thực vật'),
+      _pesticideField(
+        controller: _productNameController,
+        label: 'Tên thuốc (bắt buộc)',
+        maxLength: 200,
+        validator: (_) => _optionalText(_productNameController) == null
+            ? 'Vui lòng nhập tên thuốc'
+            : null,
+      ),
+      _pesticideField(
+        controller: _activeIngredientController,
+        label: 'Hoạt chất',
+        maxLength: 300,
+      ),
+      _pesticideField(
+        controller: _appliedDoseController,
+        label: 'Lượng sử dụng',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: (_) {
+          final dose = _appliedDose;
+          if (dose == null) {
+            return _optionalText(_doseUnitController) == null
+                ? null
+                : 'Vui lòng nhập lượng sử dụng';
+          }
+          if (!RegExp(r'^[0-9]{1,10}(\.[0-9]{1,4})?$').hasMatch(dose) ||
+              double.parse(dose) <= 0) {
+            return 'Nhập số dương, tối đa 10 chữ số nguyên và 4 số lẻ';
+          }
+          return null;
+        },
+      ),
+      _pesticideField(
+        controller: _doseUnitController,
+        label: 'Đơn vị',
+        maxLength: 30,
+        validator: (_) =>
+            _appliedDose != null && _optionalText(_doseUnitController) == null
+            ? 'Vui lòng nhập đơn vị'
+            : null,
+      ),
+      _pesticideField(
+        controller: _phiDaysController,
+        label: 'Thời gian cách ly khai báo (ngày)',
+        keyboardType: TextInputType.number,
+        validator: (_) {
+          final text = _optionalText(_phiDaysController);
+          if (text == null) return null;
+          final days = int.tryParse(text);
+          if (!RegExp(r'^[0-9]+$').hasMatch(text) ||
+              days == null ||
+              days > 2147483647) {
+            return 'Vui lòng nhập số ngày nguyên không âm hợp lệ';
+          }
+          return null;
+        },
+      ),
+      _pesticideField(
+        controller: _sourceReferenceController,
+        label: 'Căn cứ thời gian cách ly (ví dụ nhãn thuốc)',
+        maxLength: 500,
+        validator: (_) =>
+            _optionalText(_phiDaysController) != null &&
+                _optionalText(_sourceReferenceController) == null
+            ? 'Vui lòng nhập căn cứ thời gian cách ly'
+            : null,
+      ),
+      _pesticideField(
+        controller: _pesticideNotesController,
+        label: 'Ghi chú sử dụng thuốc',
+        maxLength: 2000,
+      ),
+      const SizedBox(height: 16),
+    ];
   }
 
   @override
@@ -270,162 +414,170 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
         appBar: AppBar(title: const Text('Ghi nhật ký canh tác')),
         body: Form(
           key: formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.grass),
-                  title: Text('${widget.plot['plotName']}'),
-                  subtitle: Text('Mã Plot: ${widget.plot['plotCode']}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.grass),
+                    title: Text('${widget.plot['plotName']}'),
+                    subtitle: Text('Mã Plot: ${widget.plot['plotCode']}'),
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              const Text(
-                'Thông tin cây trồng',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
+                const Text(
+                  'Thông tin cây trồng',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
 
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
 
-              Card(
-                child: Column(
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.eco),
+                        title: const Text('Planting đã chọn'),
+                        subtitle: Text('ID: ${widget.plantingId}'),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.calendar_today),
+                        title: const Text('Production Cycle đã chọn'),
+                        subtitle: Text('ID: ${widget.productionCycleId}'),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                DropdownButtonFormField<String>(
+                  initialValue: activityType,
+                  decoration: const InputDecoration(
+                    labelText: 'Công việc canh tác',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: activities.entries.map((entry) {
+                    return DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    );
+                  }).toList(),
+                  onChanged: saving
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setState(() => activityType = value);
+                          }
+                        },
+                ),
+
+                const SizedBox(height: 16),
+
+                if (activityType == 'SPRAYING') ..._pesticideFields(),
+
+                ListTile(
+                  leading: const Icon(Icons.calendar_month),
+                  title: const Text('Ngày thực hiện'),
+                  subtitle: Text(formatDate(activityDate)),
+                  trailing: const Icon(Icons.edit_calendar),
+                  onTap: selectDate,
+                ),
+
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: notesController,
+                  maxLines: 4,
+                  maxLength: 5000,
+                  decoration: const InputDecoration(
+                    labelText: 'Ghi chú',
+                    border: OutlineInputBorder(),
+                    hintText: 'Ví dụ: Tưới nước buổi sáng',
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                OutlinedButton.icon(
+                  onPressed: photoActionsLocked ? null : captureGps,
+                  icon: const Icon(Icons.my_location),
+                  label: Text(
+                    _loadingGps ? 'Đang lấy vị trí…' : 'Lấy vị trí GPS',
+                  ),
+                ),
+                if (_gpsMessage != null) Text(_gpsMessage!),
+                if (reading != null)
+                  Text(
+                    '${reading.latitude.toStringAsFixed(6)}, '
+                    '${reading.longitude.toStringAsFixed(6)} · '
+                    'Sai số ${reading.accuracyMeters.toStringAsFixed(1)} m',
+                  ),
+                if (reading != null)
+                  TextButton(
+                    onPressed: photoActionsLocked
+                        ? null
+                        : () {
+                            setState(() {
+                              _gpsReading = null;
+                              _gpsMessage = null;
+                            });
+                          },
+                    child: const Text('Bỏ vị trí'),
+                  ),
+                const SizedBox(height: 16),
+                const Text('Ảnh minh chứng (tối đa 3)'),
+                Wrap(
+                  spacing: 8,
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.eco),
-                      title: const Text('Planting đã chọn'),
-                      subtitle: Text('ID: ${widget.plantingId}'),
+                    OutlinedButton.icon(
+                      onPressed: photoActionsLocked
+                          ? null
+                          : () => pickPhoto(ImageSource.camera),
+                      icon: const Icon(Icons.camera_alt),
+                      label: const Text('Chụp ảnh'),
                     ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.calendar_today),
-                      title: const Text('Production Cycle đã chọn'),
-                      subtitle: Text('ID: ${widget.productionCycleId}'),
+                    OutlinedButton.icon(
+                      onPressed: photoActionsLocked
+                          ? null
+                          : () => pickPhoto(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library),
+                      label: const Text('Thư viện'),
                     ),
                   ],
                 ),
-              ),
-
-              const SizedBox(height: 20),
-
-              DropdownButtonFormField<String>(
-                initialValue: activityType,
-                decoration: const InputDecoration(
-                  labelText: 'Công việc canh tác',
-                  border: OutlineInputBorder(),
-                ),
-                items: activities.entries.map((entry) {
-                  return DropdownMenuItem(
-                    value: entry.key,
-                    child: Text(entry.value),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => activityType = value);
-                  }
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              ListTile(
-                leading: const Icon(Icons.calendar_month),
-                title: const Text('Ngày thực hiện'),
-                subtitle: Text(formatDate(activityDate)),
-                trailing: const Icon(Icons.edit_calendar),
-                onTap: selectDate,
-              ),
-
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: notesController,
-                maxLines: 4,
-                maxLength: 5000,
-                decoration: const InputDecoration(
-                  labelText: 'Ghi chú',
-                  border: OutlineInputBorder(),
-                  hintText: 'Ví dụ: Tưới nước buổi sáng',
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              OutlinedButton.icon(
-                onPressed: photoActionsLocked ? null : captureGps,
-                icon: const Icon(Icons.my_location),
-                label: Text(
-                  _loadingGps ? 'Đang lấy vị trí…' : 'Lấy vị trí GPS',
-                ),
-              ),
-              if (_gpsMessage != null) Text(_gpsMessage!),
-              if (reading != null)
-                Text(
-                  '${reading.latitude.toStringAsFixed(6)}, '
-                  '${reading.longitude.toStringAsFixed(6)} · '
-                  'Sai số ${reading.accuracyMeters.toStringAsFixed(1)} m',
-                ),
-              if (reading != null)
-                TextButton(
-                  onPressed: photoActionsLocked
-                      ? null
-                      : () {
-                          setState(() {
-                            _gpsReading = null;
-                            _gpsMessage = null;
-                          });
-                        },
-                  child: const Text('Bỏ vị trí'),
-                ),
-              const SizedBox(height: 16),
-              const Text('Ảnh minh chứng (tối đa 3)'),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: photoActionsLocked
-                        ? null
-                        : () => pickPhoto(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt),
-                    label: const Text('Chụp ảnh'),
+                for (final (index, photo) in _selectedPhotos.indexed)
+                  ListTile(
+                    leading: Image.file(
+                      File(photo.path),
+                      width: 64,
+                      height: 56,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
+                    ),
+                    title: Text('Ảnh ${index + 1}'),
+                    trailing: IconButton(
+                      tooltip: 'Bỏ ảnh',
+                      onPressed: photoActionsLocked
+                          ? null
+                          : () =>
+                                setState(() => _selectedPhotos.removeAt(index)),
+                      icon: const Icon(Icons.close),
+                    ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: photoActionsLocked
-                        ? null
-                        : () => pickPhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library),
-                    label: const Text('Thư viện'),
-                  ),
-                ],
-              ),
-              for (final (index, photo) in _selectedPhotos.indexed)
-                ListTile(
-                  leading: Image.file(
-                    File(photo.path),
-                    width: 64,
-                    height: 56,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
-                  ),
-                  title: Text('Ảnh ${index + 1}'),
-                  trailing: IconButton(
-                    tooltip: 'Bỏ ảnh',
-                    onPressed: photoActionsLocked
-                        ? null
-                        : () => setState(() => _selectedPhotos.removeAt(index)),
-                    icon: const Icon(Icons.close),
-                  ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: photoActionsLocked ? null : saveLog,
+                  icon: const Icon(Icons.save),
+                  label: Text(saving ? 'Đang lưu...' : 'Lưu offline'),
                 ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: photoActionsLocked ? null : saveLog,
-                icon: const Icon(Icons.save),
-                label: Text(saving ? 'Đang lưu...' : 'Lưu offline'),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

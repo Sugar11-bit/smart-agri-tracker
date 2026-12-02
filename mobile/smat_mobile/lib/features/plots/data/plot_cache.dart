@@ -6,6 +6,47 @@ import 'package:path/path.dart' as p;
 class PlotCache {
   Database? _db;
 
+  // Tạo bảng farming_log_pesticide_applications
+  Future<void> _createPesticideApplications(DatabaseExecutor db) async {
+    await db.execute('''
+    CREATE TABLE farming_log_pesticide_applications (
+
+      local_application_id TEXT PRIMARY KEY,
+
+      farming_log_local_id TEXT NOT NULL,
+
+      user_id INTEGER NOT NULL,
+
+      product_name TEXT NOT NULL,
+
+      active_ingredient TEXT,
+
+      applied_dose TEXT,
+
+      dose_unit TEXT,
+
+      phi_days INTEGER
+        CHECK (phi_days IS NULL OR phi_days >= 0),
+
+      source_reference TEXT,
+
+      notes TEXT,
+
+      FOREIGN KEY (farming_log_local_id)
+        REFERENCES farming_logs(local_id)
+        ON DELETE RESTRICT
+    )
+  ''');
+
+    await db.execute('''
+    CREATE INDEX idx_pesticide_local_log
+    ON farming_log_pesticide_applications(
+      user_id,
+      farming_log_local_id
+    )
+  ''');
+  }
+
   Future<void> _addLocationSyncColumns(DatabaseExecutor db) async {
     final columns = (await db.rawQuery(
       'PRAGMA table_info(farming_log_locations)',
@@ -271,7 +312,7 @@ class PlotCache {
 
   Future<Database> get database async => _db ??= await openDatabase(
     p.join(await getDatabasesPath(), 'smat_farmer_v1.db'),
-    version: 7,
+    version: 8,
     onConfigure: (db) async {
       await db.execute('PRAGMA foreign_keys = ON');
     },
@@ -308,7 +349,12 @@ class PlotCache {
 
       // Bảng mới khi nâng cấp lên version 6
       await _createFarmingLogLocations(db);
+
+      // Bảng mới khi nâng cấp lên version 7
       await _addLocationSyncColumns(db);
+
+      // Bảng mới khi nâng cấp lên version 8
+      await _createPesticideApplications(db);
     },
     onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) {
@@ -332,6 +378,10 @@ class PlotCache {
 
       if (oldVersion < 7) {
         await _addLocationSyncColumns(db);
+      }
+
+      if (oldVersion < 8) {
+        await _createPesticideApplications(db);
       }
     },
   );

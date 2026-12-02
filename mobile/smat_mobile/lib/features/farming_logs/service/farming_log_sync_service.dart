@@ -66,7 +66,15 @@ class FarmingLogSyncService {
         if (!claimed) continue;
 
         try {
-          final ack = await remote.upload(log: log, token: token);
+          final pesticideApplications = await local.getPesticideApplicationsByLog(
+            userId: userId,
+            farmingLogLocalId: log.localId,
+          );
+          final ack = await remote.upload(
+            log: log,
+            token: token,
+            pesticideApplications: pesticideApplications,
+          );
 
           final updated = await local.markSynced(
             userId: userId,

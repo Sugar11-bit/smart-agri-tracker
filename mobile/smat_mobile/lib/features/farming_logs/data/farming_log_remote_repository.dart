@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
+import '../../pesticide/models/pesticide_application_model.dart';
 import 'farming_log_model.dart';
 
 enum SyncErrorType { temporary, authentication, permanent }
@@ -36,6 +37,7 @@ class FarmingLogRemoteRepository {
   Future<FarmingLogAck> upload({
     required FarmingLogModel log,
     required String token,
+    List<PesticideApplicationModel> pesticideApplications = const [],
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.farmingLogs}');
 
@@ -49,7 +51,13 @@ class FarmingLogRemoteRepository {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',
             },
-            body: jsonEncode(log.toApiJson()),
+            body: jsonEncode({
+              ...log.toApiJson(),
+              if (pesticideApplications.isNotEmpty)
+                'pesticideApplications': pesticideApplications
+                    .map((application) => application.toRequestJson())
+                    .toList(),
+            }),
           )
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {

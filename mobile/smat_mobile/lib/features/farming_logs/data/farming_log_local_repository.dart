@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../pesticide/models/pesticide_application_model.dart';
 import '../../plots/data/plot_cache.dart';
 import 'farming_log_model.dart';
 import 'farming_log_photo_model.dart';
@@ -177,6 +178,7 @@ class FarmingLogLocalRepository {
     required FarmingLogModel log,
     required List<FarmingLogPhotoModel> photos,
     FarmingLogLocationModel? location,
+    List<PesticideApplicationModel> pesticideApplications = const [],
   }) async {
     final db = await cache.database;
 
@@ -193,6 +195,16 @@ class FarmingLogLocalRepository {
       if (location.farmingLogLocalId != log.localId ||
           location.userId != log.userId) {
         throw ArgumentError('GPS không thuộc Farming Log hiện tại');
+      }
+    }
+
+    if (pesticideApplications.isNotEmpty && log.activityType != 'SPRAYING') {
+      throw ArgumentError('Thông tin thuốc chỉ áp dụng cho nhật ký phun thuốc');
+    }
+    for (final application in pesticideApplications) {
+      if (application.farmingLogLocalId != log.localId ||
+          application.userId != log.userId) {
+        throw ArgumentError('Thông tin thuốc không thuộc nhật ký hiện tại');
       }
     }
 
@@ -221,7 +233,29 @@ class FarmingLogLocalRepository {
           conflictAlgorithm: ConflictAlgorithm.abort,
         );
       }
+      for (final application in pesticideApplications) {
+        await txn.insert(
+          'farming_log_pesticide_applications',
+          application.toDatabase(),
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
+      }
     });
+  }
+
+  Future<List<PesticideApplicationModel>> getPesticideApplicationsByLog({
+    required int userId,
+    required String farmingLogLocalId,
+  }) async {
+    final db = await cache.database;
+    final rows = await db.query(
+      'farming_log_pesticide_applications',
+      where: 'user_id = ? AND farming_log_local_id = ?',
+      whereArgs: [userId, farmingLogLocalId],
+      orderBy: 'local_application_id ASC',
+    );
+
+    return rows.map(PesticideApplicationModel.fromDatabase).toList();
   }
 
   //Hàm này sẽ được sử dụng khi chúng ta xây màn hình xem chi tiết nhật ký và khi chuẩn bị gửi GPS lên Backend.

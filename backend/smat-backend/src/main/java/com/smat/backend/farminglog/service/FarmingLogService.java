@@ -6,6 +6,8 @@ import com.smat.backend.farminglog.dto.FarmingLogResponse;
 import com.smat.backend.farminglog.entity.FarmingLog;
 import com.smat.backend.farminglog.repository.FarmingLogRepository;
 
+import com.smat.backend.pesticide.dto.PesticideApplicationRequest;
+import com.smat.backend.pesticide.service.PesticideApplicationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -33,13 +35,16 @@ public class FarmingLogService {
 
     private final FarmingLogRepository logs;
     private final JdbcTemplate jdbc;
+    private final PesticideApplicationService pesticideService;
 
     public FarmingLogService(
             FarmingLogRepository logs,
-            JdbcTemplate jdbc
+            JdbcTemplate jdbc,
+            PesticideApplicationService pesticideService
     ) {
         this.logs = logs;
         this.jdbc = jdbc;
+        this.pesticideService = pesticideService;
     }
 
     public record CreateResult(
@@ -72,6 +77,10 @@ public class FarmingLogService {
                 request.organizationId()
         );
 
+        var pesticideApplications = pesticideService.validate(
+                activity, request.pesticideApplications()
+        );
+
         // Safe retry: return the original log only
         // when its owner and content match.
         var existing = logs.findByClientLogId(
@@ -85,7 +94,8 @@ public class FarmingLogService {
                             userId,
                             request,
                             activity,
-                            notes
+                            notes,
+                            pesticideApplications
                     ),
                     false
             );
@@ -137,9 +147,9 @@ public class FarmingLogService {
         );
 
         if (!inserted.isEmpty()) {
-            FarmingLog saved = logs.findById(
-                    inserted.get(0)
-            ).orElseThrow();
+            Long logId = inserted.get(0);
+            pesticideService.saveNewApplications(logId, pesticideApplications);
+            FarmingLog saved = logs.findById(logId).orElseThrow();
 
             return new CreateResult(
                     FarmingLogResponse.from(saved),
@@ -160,7 +170,7 @@ public class FarmingLogService {
         return new CreateResult(
                 verifySameLog(
                         saved, userId, request,
-                        activity, notes
+                        activity, notes, pesticideApplications
                 ),
                 false
         );
@@ -296,7 +306,8 @@ public class FarmingLogService {
             Long userId,
             CreateFarmingLogRequest request,
             String activity,
-            String notes
+            String notes,
+            List<PesticideApplicationRequest> pesticideApplications
     ) {
         boolean same =
                 Objects.equals(
@@ -340,6 +351,7 @@ public class FarmingLogService {
             );
         }
 
+        pesticideService.verifyRetry(saved.getId(), pesticideApplications);
         return FarmingLogResponse.from(saved);
     }
 }
