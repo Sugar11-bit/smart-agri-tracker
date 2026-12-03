@@ -6,5 +6,10 @@ public record PlantingResponse(
         Long plotId,
         Long cropTypeId,
         String plantingCode,
-        String status
-) {}
+        String status,
+        String cropName
+) {
+    public PlantingResponse(Long id, Long plotId, Long cropTypeId, String plantingCode, String status) {
+        this(id, plotId, cropTypeId, plantingCode, status, null);
+    }
+}

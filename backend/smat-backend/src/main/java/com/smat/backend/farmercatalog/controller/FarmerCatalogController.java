@@ -18,7 +18,7 @@ import java.util.List;
 @Validated
 @RestController
 @RequestMapping("/api/v1/me")
-public class FarmerCatalogController {
+public class                            FarmerCatalogController {
 
     private final FarmerCatalogService service;
 

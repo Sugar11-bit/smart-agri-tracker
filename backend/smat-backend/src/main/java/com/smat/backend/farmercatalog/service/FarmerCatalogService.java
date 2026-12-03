@@ -2,6 +2,8 @@
 package com.smat.backend.farmercatalog.service;
 
 import com.smat.backend.assignment.service.MyPlotsService;
+import com.smat.backend.croptype.entity.CropType;
+import com.smat.backend.croptype.repository.CropTypeRepository;
 
 import com.smat.backend.planting.dto.PlantingResponse;
 import com.smat.backend.planting.entity.Planting;
@@ -18,22 +20,26 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 public class FarmerCatalogService {
 
     private final MyPlotsService myPlotsService;
     private final PlantingRepository plantingRepository;
+    private final CropTypeRepository cropTypes;
     private final ProductionCycleRepository cycleRepository;
 
     public FarmerCatalogService(
             MyPlotsService myPlotsService,
             PlantingRepository plantingRepository,
-            ProductionCycleRepository cycleRepository
+            ProductionCycleRepository cycleRepository,
+            CropTypeRepository cropTypes
     ) {
         this.myPlotsService = myPlotsService;
         this.plantingRepository = plantingRepository;
         this.cycleRepository = cycleRepository;
+        this.cropTypes = cropTypes;
     }
 
 
@@ -72,7 +78,7 @@ public class FarmerCatalogService {
     ) {
         requirePlotAccess(jwt, organizationId, plotId);
 
-        return plantingRepository
+        var plantings = plantingRepository
                 .findByOrganizationIdAndPlotId(
                         organizationId,
                         plotId
@@ -81,12 +87,19 @@ public class FarmerCatalogService {
                 .filter(planting ->
                         "ACTIVE".equals(planting.getStatus())
                 )
+                .toList();
+        var cropIds = plantings.stream().map(Planting::getCropTypeId).distinct().toList();
+        var names = cropTypes.findAllById(cropIds).stream()
+                .collect(Collectors.toMap(CropType::getId, CropType::getCropName));
+
+        return plantings.stream()
                 .map(planting -> new PlantingResponse(
                         planting.getId(),
                         planting.getPlotId(),
                         planting.getCropTypeId(),
                         planting.getPlantingCode(),
-                        planting.getStatus()
+                        planting.getStatus(),
+                        names.get(planting.getCropTypeId())
                 ))
                 .toList();
     }

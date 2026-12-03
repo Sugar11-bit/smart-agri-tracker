@@ -59,6 +59,7 @@ class FarmerCatalogRepository {
             'plot_id': plotId,
             'planting_id': item['id'],
             'crop_type_id': item['cropTypeId'],
+            'crop_name': item['cropName'],
             'planting_code': item['plantingCode'],
             'status': item['status'],
           }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -127,6 +128,7 @@ class FarmerCatalogRepository {
             'id': row['planting_id'],
             'plotId': row['plot_id'],
             'cropTypeId': row['crop_type_id'],
+            'cropName': row['crop_name'],
             'plantingCode': row['planting_code'],
             'status': row['status'],
           },

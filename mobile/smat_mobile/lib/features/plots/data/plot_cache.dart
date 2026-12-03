@@ -260,6 +260,7 @@ class PlotCache {
       plot_id INTEGER NOT NULL,
       planting_id INTEGER NOT NULL,
       crop_type_id INTEGER NOT NULL,
+      crop_name TEXT,
       planting_code TEXT NOT NULL,
       status TEXT NOT NULL,
 
@@ -312,7 +313,7 @@ class PlotCache {
 
   Future<Database> get database async => _db ??= await openDatabase(
     p.join(await getDatabasesPath(), 'smat_farmer_v1.db'),
-    version: 8,
+    version: 9,
     onConfigure: (db) async {
       await db.execute('PRAGMA foreign_keys = ON');
     },
@@ -382,6 +383,10 @@ class PlotCache {
 
       if (oldVersion < 8) {
         await _createPesticideApplications(db);
+      }
+
+      if (oldVersion >= 3 && oldVersion < 9) {
+        await db.execute('ALTER TABLE cached_plantings ADD COLUMN crop_name TEXT');
       }
     },
   );

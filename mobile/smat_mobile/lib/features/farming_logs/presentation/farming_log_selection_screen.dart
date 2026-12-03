@@ -185,54 +185,47 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
     }
   }
 
+  String _cropLabel(Map<String, dynamic> planting) {
+    final name = (planting['cropName'] as String?)?.trim();
+    return name == null || name.isEmpty ? 'Cây trồng' : name;
+  }
+
+  String _cycleLabel(Map<String, dynamic> cycle) {
+    final start = DateTime.tryParse(cycle['startDate']?.toString() ?? '');
+    final end = DateTime.tryParse(cycle['endDate']?.toString() ?? '');
+    final dates = MaterialLocalizations.of(context);
+    if (start != null && end != null) {
+      return '${dates.formatCompactDate(start)} – ${dates.formatCompactDate(end)}';
+    }
+    if (start != null) return 'Từ ${dates.formatCompactDate(start)}';
+    final year = cycle['cycleYear'];
+    return year == null ? 'Kỳ sản xuất' : 'Kỳ sản xuất năm $year';
+  }
+
   Future<void> openFarmingLogForm() async {
-    final plantingIsValid = plantings.any(
-      (p) => p['id'] == selectedPlantingId && p['plotId'] == plotId,
-    );
+    final planting = plantings.where(
+      (item) =>
+          item['id'] == selectedPlantingId &&
+          item['plotId'] == plotId &&
+          item['status'] == 'ACTIVE',
+    ).firstOrNull;
+    final cycle = cycles.where(
+      (item) =>
+          item['id'] == selectedCycleId &&
+          item['organizationId'] == organizationId &&
+          item['plantingId'] == selectedPlantingId,
+    ).firstOrNull;
 
-    final cycleIsValid = cycles.any(
-      (c) =>
-          c['id'] == selectedCycleId &&
-          c['organizationId'] == organizationId &&
-          c['plantingId'] == selectedPlantingId,
-    );
-
-    if (!plantingIsValid || !cycleIsValid) {
+    if (planting == null || cycle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cây trồng hoặc kỳ sản xuất không hợp lệ'),
-        ),
+        const SnackBar(content: Text('Cây trồng hoặc kỳ sản xuất không hợp lệ')),
       );
-
       return;
     }
-    if (selectedPlantingId == null || selectedCycleId == null) {
-      return;
-    } else {
-      final plantingIsValid = plantings.any(
-        (p) =>
-            p['id'] == selectedPlantingId &&
-            p['plotId'] == plotId &&
-            p['status'] == 'ACTIVE',
-      );
 
-      final cycleIsValid = cycles.any(
-        (c) =>
-            c['id'] == selectedCycleId &&
-            c['plantingId'] == selectedPlantingId &&
-            c['organizationId'] == organizationId,
-      );
-
-      if (!plantingIsValid || !cycleIsValid) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Cây trồng hoặc kỳ sản xuất không hợp lệ.'),
-          ),
-        );
-        return;
-      }
-    }
-
+    final cropLabel = _cropLabel(planting);
+    final cycleLabel = _cycleLabel(cycle);
+    
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -240,8 +233,10 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
           session: widget.session,
           plot: widget.plot,
           repository: widget.logRepository,
-          plantingId: selectedPlantingId!,
-          productionCycleId: selectedCycleId!,
+          plantingId: planting['id'] as int,
+          productionCycleId: cycle['id'] as int,
+          cropLabel: cropLabel,
+          cycleLabel: cycleLabel,
         ),
       ),
     );
@@ -262,7 +257,6 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
             child: ListTile(
               leading: const Icon(Icons.grass),
               title: Text('${widget.plot['plotName']}'),
-              subtitle: Text('Plot: ${widget.plot['plotCode']}'),
             ),
           ),
           //
@@ -302,14 +296,14 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
             initialValue: selectedPlantingId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Planting',
+              labelText: 'Cây trồng',
               border: OutlineInputBorder(),
             ),
             items: plantings.map((planting) {
               return DropdownMenuItem<int>(
                 value: planting['id'] as int,
                 child: Text(
-                  '${planting['plantingCode']}',
+                  _cropLabel(planting),
                   overflow: TextOverflow.ellipsis,
                 ),
               );
@@ -323,7 +317,7 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
-                'Chưa có dữ liệu Planting. '
+                'Chưa có dữ liệu cây trồng. '
                 'Hãy tải dữ liệu khi có mạng.',
               ),
             ),
@@ -347,15 +341,14 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
             initialValue: selectedCycleId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Production Cycle',
+              labelText: 'Kỳ sản xuất',
               border: OutlineInputBorder(),
             ),
             items: cycles.map((cycle) {
               return DropdownMenuItem<int>(
                 value: cycle['id'] as int,
                 child: Text(
-                  '${cycle['cycleCode']} '
-                  '(${cycle['status']})',
+                  _cycleLabel(cycle),
                   overflow: TextOverflow.ellipsis,
                 ),
               );

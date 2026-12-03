@@ -21,10 +21,10 @@ class FarmingLogFormScreen extends StatefulWidget {
   final Map<String, dynamic> plot;
   final FarmingLogLocalRepository repository;
 
-  //
-
   final int plantingId;
   final int productionCycleId;
+  final String cropLabel;
+  final String cycleLabel;
 
   const FarmingLogFormScreen({
     super.key,
@@ -33,6 +33,8 @@ class FarmingLogFormScreen extends StatefulWidget {
     required this.repository,
     required this.plantingId,
     required this.productionCycleId,
+    required this.cropLabel,
+    required this.cycleLabel,
   });
 
   @override
@@ -522,7 +524,6 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
                   child: ListTile(
                     leading: const Icon(Icons.grass),
                     title: Text('${widget.plot['plotName']}'),
-                    subtitle: Text('Mã Plot: ${widget.plot['plotCode']}'),
                   ),
                 ),
 
@@ -540,14 +541,14 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.eco),
-                        title: const Text('Planting đã chọn'),
-                        subtitle: Text('ID: ${widget.plantingId}'),
+                        title: const Text('Cây trồng'),
+                        subtitle: Text(widget.cropLabel),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.calendar_today),
-                        title: const Text('Production Cycle đã chọn'),
-                        subtitle: Text('ID: ${widget.productionCycleId}'),
+                        title: const Text('Kỳ sản xuất'),
+                        subtitle: Text(widget.cycleLabel),
                       ),
                     ],
                   ),
