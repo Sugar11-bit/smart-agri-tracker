@@ -10,6 +10,7 @@ import 'features/auth/data/auth_repository.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/farmer_catalog/data/farmer_catalog_repository.dart';
 import 'features/farmer_catalog/service/farmer_catalog_prefetch_service.dart';
+import 'features/harvest/data/harvest_event_repository.dart';
 import 'features/plots/data/plot_cache.dart';
 import 'features/plots/data/plots_repository.dart';
 import 'features/plots/presentation/my_plots_screen.dart';
@@ -264,9 +265,10 @@ class _FarmerHomeState extends State<FarmerHome> with WidgetsBindingObserver {
                       prepareOfflineCatalog: prepareOfflineCatalog,
                       cache: cache,
                       catalogRepository: FarmerCatalogRepository(api, cache),
-                      qcRepository: QcFarmingLogRepository(
+                      harvestEventRepository: HarvestEventRepository(
                         client: api.client,
                       ),
+                      qcRepository: QcFarmingLogRepository(client: api.client),
                       readAccessToken: () async =>
                           identical(session, screenSession)
                           ? screenSession?.token

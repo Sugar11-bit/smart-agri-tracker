@@ -1,0 +1,22 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/me/harvest-batches"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"clientBatchId\": \"b71df65c-b47e-44ae-92c0-6de63f4c9f21\",\r
+
+    \  \"productionCycleId\": 4,\r
+
+    \  \"batchName\": \"Lô thu hoạch phía trên đồi\",\r
+
+    \  \"harvestEventIds\": [2, 3, 4]\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 3000

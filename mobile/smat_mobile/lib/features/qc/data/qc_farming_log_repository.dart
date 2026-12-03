@@ -78,7 +78,7 @@ class QcFarmingLogRepository {
       '/api/v1/qc/farming-logs/$logId',
     ).replace(
       queryParameters: {
-        if (harvestDate != null) 'harvestDate': harvestDate,
+        'harvestDate': ?harvestDate,
         if (referencesVerified) 'referencesVerified': 'true',
       },
     );

@@ -1,0 +1,11 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/me/harvest-batches/available-events?productionCycleId=4"
+method: GET
+queryParams:
+  productionCycleId: "4"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 2000

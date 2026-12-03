@@ -133,6 +133,20 @@ public class HarvestEventService {
 
         return rows.get(0);
     }
+    public Long requireFarmerCycleAccess(
+            Jwt jwt,
+            Long cycleId
+    ) {
+
+        Long farmerId = userId(jwt);
+
+        requireAssignedCycle(
+                farmerId,
+                cycleId
+        );
+
+        return farmerId;
+    }
 
     @Transactional
     public CreateResult create(

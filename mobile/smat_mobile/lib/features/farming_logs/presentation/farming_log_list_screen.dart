@@ -11,6 +11,7 @@ import '../service/farming_log_sync_service.dart';
 
 // Thêm nút đồng bộ dữ liệu với Backend (nếu có kết nối Internet).
 import '../../farmer_catalog/data/farmer_catalog_repository.dart';
+import '../../harvest/data/harvest_event_repository.dart';
 import 'farming_log_selection_screen.dart';
 
 import '../data/farming_log_media_local_repository.dart';
@@ -28,6 +29,7 @@ class FarmingLogListScreen extends StatefulWidget {
   final Future<String?> Function() readAccessToken;
   // Thêm nút đồng bộ dữ liệu với Backend (nếu có kết nối Internet).
   final FarmerCatalogRepository catalogRepository;
+  final HarvestEventRepository harvestEventRepository;
   final PlotCache cache;
 
   const FarmingLogListScreen({
@@ -37,6 +39,7 @@ class FarmingLogListScreen extends StatefulWidget {
     required this.repository,
     required this.readAccessToken,
     required this.catalogRepository,
+    required this.harvestEventRepository,
     required this.cache,
   });
 
@@ -154,6 +157,7 @@ class _FarmingLogListScreenState extends State<FarmingLogListScreen> {
           plot: widget.plot,
           catalogRepository: widget.catalogRepository,
           logRepository: widget.repository,
+          harvestEventRepository: widget.harvestEventRepository,
         ),
       ),
     );

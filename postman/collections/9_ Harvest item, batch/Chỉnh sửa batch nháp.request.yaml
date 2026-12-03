@@ -1,0 +1,20 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/me/harvest-batches/1"
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"version\": 0,\r
+
+    \  \"batchName\": \"Lô cà phê đợt 1\",\r
+
+    \  \"harvestEventIds\": [2]\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 4000

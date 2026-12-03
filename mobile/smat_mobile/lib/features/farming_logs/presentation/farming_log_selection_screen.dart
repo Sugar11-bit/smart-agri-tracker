@@ -5,12 +5,15 @@ import '../../farmer_catalog/data/farmer_catalog_repository.dart';
 import '../data/farming_log_local_repository.dart';
 import 'farming_log_form_screen.dart';
 import '../../farmer_catalog/service/farmer_catalog_prefetch_service.dart';
+import '../../harvest/data/harvest_event_repository.dart';
+import '../../harvest/presentation/harvest_event_list_screen.dart';
 
 class FarmingLogSelectionScreen extends StatefulWidget {
   final Session session;
   final Map<String, dynamic> plot;
   final FarmerCatalogRepository catalogRepository;
   final FarmingLogLocalRepository logRepository;
+  final HarvestEventRepository harvestEventRepository;
 
   const FarmingLogSelectionScreen({
     super.key,
@@ -18,6 +21,7 @@ class FarmingLogSelectionScreen extends StatefulWidget {
     required this.plot,
     required this.catalogRepository,
     required this.logRepository,
+    required this.harvestEventRepository,
   });
 
   @override
@@ -202,24 +206,26 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
     return year == null ? 'Kỳ sản xuất' : 'Kỳ sản xuất năm $year';
   }
 
-  Future<void> openFarmingLogForm() async {
-    final planting = plantings
-        .where(
-          (item) =>
-              item['id'] == selectedPlantingId &&
-              item['plotId'] == plotId &&
-              item['status'] == 'ACTIVE',
-        )
-        .firstOrNull;
-    final cycle = cycles
-        .where(
-          (item) =>
-              item['id'] == selectedCycleId &&
-              item['organizationId'] == organizationId &&
-              item['plantingId'] == selectedPlantingId,
-        )
-        .firstOrNull;
+  Map<String, dynamic>? get _selectedPlanting => plantings
+      .where(
+        (item) =>
+            item['id'] == selectedPlantingId &&
+            item['plotId'] == plotId &&
+            item['status'] == 'ACTIVE',
+      )
+      .firstOrNull;
+  Map<String, dynamic>? get _selectedCycle => cycles
+      .where(
+        (item) =>
+            item['id'] == selectedCycleId &&
+            item['organizationId'] == organizationId &&
+            item['plantingId'] == selectedPlantingId,
+      )
+      .firstOrNull;
 
+  Future<void> openFarmingLogForm() async {
+    final planting = _selectedPlanting;
+    final cycle = _selectedCycle;
     if (planting == null || cycle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -252,8 +258,30 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
     }
   }
 
+  void _openHarvestEvents() {
+    final cycleId = _selectedCycle?['id'] as int?;
+    if (_selectedPlanting == null || cycleId == null) return;
+
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => HarvestEventListScreen(
+          productionCycleId: cycleId,
+          token: widget.session.token,
+          repository: widget.harvestEventRepository,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canOpenCycle =
+        !loadingPlantings &&
+        !loadingCycles &&
+        !preparingOfflineData &&
+        _selectedPlanting != null &&
+        _selectedCycle != null;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Chọn cây trồng và kỳ sản xuất')),
       body: ListView(
@@ -382,16 +410,17 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
           const SizedBox(height: 24),
 
           FilledButton.icon(
-            onPressed:
-                selectedPlantingId != null &&
-                    selectedCycleId != null &&
-                    !loadingPlantings &&
-                    !loadingCycles &&
-                    !preparingOfflineData
-                ? openFarmingLogForm
-                : null,
+            onPressed: canOpenCycle ? openFarmingLogForm : null,
             icon: const Icon(Icons.edit_note),
             label: const Text('Tiếp tục ghi nhật ký'),
+          ),
+
+          const SizedBox(height: 12),
+
+          OutlinedButton.icon(
+            onPressed: canOpenCycle ? _openHarvestEvents : null,
+            icon: const Icon(Icons.agriculture),
+            label: const Text('Nhật ký thu hoạch'),
           ),
 
           const SizedBox(height: 12),

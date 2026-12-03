@@ -1,0 +1,27 @@
+$kind: http-request
+name: Tạo 1 harvest item là khối lượng thu hoạch của 1 production cycle hợp lệ
+description: ""
+url: "{{baseUrl}}/api/v1/me/harvest-events"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"clientHarvestId\": \"f23ef92c-00c6-4b49-a77c-bf03385912c2\",\r
+
+    \  \"productionCycleId\": 5,\r
+
+    \  \"harvestDate\": \"2026-11-20\",\r
+
+    \  \"quantityKg\": 300,\r
+
+    \  \"productForm\": \"FRESH\",\r
+
+    \  \"notes\": null                                         \r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 1000
