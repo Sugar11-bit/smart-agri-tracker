@@ -203,29 +203,35 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
   }
 
   Future<void> openFarmingLogForm() async {
-    final planting = plantings.where(
-      (item) =>
-          item['id'] == selectedPlantingId &&
-          item['plotId'] == plotId &&
-          item['status'] == 'ACTIVE',
-    ).firstOrNull;
-    final cycle = cycles.where(
-      (item) =>
-          item['id'] == selectedCycleId &&
-          item['organizationId'] == organizationId &&
-          item['plantingId'] == selectedPlantingId,
-    ).firstOrNull;
+    final planting = plantings
+        .where(
+          (item) =>
+              item['id'] == selectedPlantingId &&
+              item['plotId'] == plotId &&
+              item['status'] == 'ACTIVE',
+        )
+        .firstOrNull;
+    final cycle = cycles
+        .where(
+          (item) =>
+              item['id'] == selectedCycleId &&
+              item['organizationId'] == organizationId &&
+              item['plantingId'] == selectedPlantingId,
+        )
+        .firstOrNull;
 
     if (planting == null || cycle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cây trồng hoặc kỳ sản xuất không hợp lệ')),
+        const SnackBar(
+          content: Text('Cây trồng hoặc kỳ sản xuất không hợp lệ'),
+        ),
       );
       return;
     }
 
     final cropLabel = _cropLabel(planting);
     final cycleLabel = _cycleLabel(cycle);
-    
+
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(

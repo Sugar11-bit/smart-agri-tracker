@@ -13,5 +13,5 @@ values:
   - key: plotId
     value: ''
   - key: accessFarmer
-    value: ''
+    secret: true
 color: 180

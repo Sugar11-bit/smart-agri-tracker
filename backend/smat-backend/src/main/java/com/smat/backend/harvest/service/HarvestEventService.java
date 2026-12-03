@@ -30,10 +30,7 @@ public class HarvestEventService {
         this.jdbc = jdbc;
     }
 
-    public record CreateResult(
-            HarvestEventResponse event,
-            boolean created
-    ) {}
+    public record CreateResult(HarvestEventResponse event, boolean created) {}
 
     private record CycleInfo(
             LocalDate startDate,
