@@ -13,6 +13,7 @@ import 'features/farmer_catalog/service/farmer_catalog_prefetch_service.dart';
 import 'features/plots/data/plot_cache.dart';
 import 'features/plots/data/plots_repository.dart';
 import 'features/plots/presentation/my_plots_screen.dart';
+import 'features/qc/data/qc_farming_log_repository.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -263,6 +264,9 @@ class _FarmerHomeState extends State<FarmerHome> with WidgetsBindingObserver {
                       prepareOfflineCatalog: prepareOfflineCatalog,
                       cache: cache,
                       catalogRepository: FarmerCatalogRepository(api, cache),
+                      qcRepository: QcFarmingLogRepository(
+                        client: api.client,
+                      ),
                       readAccessToken: () async =>
                           identical(session, screenSession)
                           ? screenSession?.token

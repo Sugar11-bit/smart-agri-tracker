@@ -3,6 +3,11 @@ package com.smat.backend.farminglog.media;
 
 import com.smat.backend.farminglog.dto.FarmingLogResponse;
 
+import com.smat.backend.farminglog.repository.FarmingLogRepository;
+import com.smat.backend.pesticide.dto.PesticideApplicationResponse;
+import com.smat.backend.pesticide.service.PesticideApplicationService;
+import com.smat.backend.qc.dto.QcPhiAssessment;
+import com.smat.backend.qc.service.QcAccessService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.FileSystemResource;
@@ -15,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -27,6 +33,9 @@ public class FarmingLogReadService {
     private final FarmingLogMediaAccessService access;
 
     private final Path storageDirectory;
+    private final QcAccessService qcAccess;
+    private final FarmingLogRepository logRepository;
+    private final PesticideApplicationService pesticideService;
 
     public FarmingLogReadService(
             JdbcTemplate jdbc,
@@ -34,7 +43,10 @@ public class FarmingLogReadService {
             @Value(
                     "${smat.media.storage-directory:"
                             + "./data/farming-log-photos}"
-            ) String storageDirectory
+            ) String storageDirectory,
+            QcAccessService qcAccess,
+            FarmingLogRepository logRepository,
+            PesticideApplicationService pesticideService
     ) {
         this.jdbc = jdbc;
         this.access = access;
@@ -43,47 +55,16 @@ public class FarmingLogReadService {
                 Path.of(storageDirectory)
                         .toAbsolutePath()
                         .normalize();
+        this.qcAccess = qcAccess;
+        this.logRepository = logRepository;
+        this.pesticideService = pesticideService;
     }
 
-    public record PhotoItem(
-            Long id,
-            UUID clientPhotoId,
-            String contentType,
-            Long fileSize,
-            String downloadPath
-    ) {}
-
-    public record LocationItem(
-            Double latitude,
-            Double longitude,
-            Double accuracyMeters,
-            OffsetDateTime capturedAt
-    ) {}
-
-    public record DetailResponse(
-            FarmingLogResponse log,
-            List<PhotoItem> photos,
-            LocationItem location
-    ) {}
-
-    private record StoredPhoto(
-            String fileName,
-            String contentType
-    ) {}
-
-    public record PhotoFile(
-            Resource resource,
-            String contentType
-    ) {}
-
-    // API 1: Đọc chi tiết nhật ký.
-    public DetailResponse getDetail(
-            Jwt jwt,
-            Long logId
+    private DetailResponse loadDetail(
+            FarmingLogResponse logResponse,
+            Long logId,
+            String apiPrefix
     ) {
-        var log = access.requireWritableLog(
-                jwt, logId
-        );
 
         String photoSql = """
             SELECT
@@ -110,7 +91,8 @@ public class FarmingLogReadService {
 
                         rs.getLong("file_size"),
 
-                        "/api/v1/me/farming-logs/"
+                        apiPrefix
+                                + "/"
                                 + logId
                                 + "/photos/"
                                 + rs.getLong("id")
@@ -148,11 +130,90 @@ public class FarmingLogReadService {
         );
 
         return new DetailResponse(
-                FarmingLogResponse.from(log),
+                logResponse,
                 photos,
                 locations.isEmpty()
                         ? null
                         : locations.get(0)
+        );
+    }
+
+
+    public record PhotoItem(
+            Long id,
+            UUID clientPhotoId,
+            String contentType,
+            Long fileSize,
+            String downloadPath
+    ) {}
+
+    public record LocationItem(
+            Double latitude,
+            Double longitude,
+            Double accuracyMeters,
+            OffsetDateTime capturedAt
+    ) {}
+
+    public record DetailResponse(
+            FarmingLogResponse log,
+            List<PhotoItem> photos,
+            LocationItem location
+    ) {}
+
+    public record QcDetailResponse(
+            FarmingLogResponse log,
+            List<PhotoItem> photos,
+            LocationItem location,
+            List<PesticideApplicationResponse> pesticideApplications,
+            QcPhiAssessment phiAssessment
+    ) {}
+
+    private record StoredPhoto(
+            String fileName,
+            String contentType
+    ) {}
+
+    public record PhotoFile(
+            Resource resource,
+            String contentType
+    ) {}
+
+    // API 1: Đọc chi tiết nhật ký.
+    public DetailResponse getDetail(
+            Jwt jwt,
+            Long logId
+    ) {
+        var log = access.requireWritableLog(
+                jwt, logId
+        );
+
+        return loadDetail(
+                FarmingLogResponse.from(log), logId,
+                "/api/v1/me/farming-logs"
+        );
+    }
+
+    public QcDetailResponse getQcDetail(
+            Jwt jwt, Long logId, LocalDate harvestDate, boolean referencesVerified
+    ) {
+        qcAccess.requireReadableLog(jwt, logId);
+        var log = logRepository.findById(logId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Farming log not found")
+        );
+        var detail = loadDetail(
+                FarmingLogResponse.from(log), logId,
+                "/api/v1/qc/farming-logs"
+        );
+        var applications = pesticideService.findByLogId(logId);
+        var assessment = QcPhiAssessment.evaluate(
+                detail.log().activityType(),
+                detail.log().activityDate(),
+                applications,
+                harvestDate,
+                referencesVerified
+        );
+        return new QcDetailResponse(
+                detail.log(), detail.photos(), detail.location(), applications, assessment
         );
     }
 
@@ -163,7 +224,15 @@ public class FarmingLogReadService {
             Long photoId
     ) {
         access.requireWritableLog(jwt, logId);
+        return loadPhoto(logId, photoId);
+    }
 
+    public PhotoFile readQcPhoto(Jwt jwt, Long logId, Long photoId) {
+        qcAccess.requireReadableLog(jwt, logId);
+        return loadPhoto(logId, photoId);
+    }
+
+    private PhotoFile loadPhoto(Long logId, Long photoId) {
         String sql = """
             SELECT
                 file_name,

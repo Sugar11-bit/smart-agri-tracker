@@ -36,6 +36,7 @@ public class FarmerCatalogService {
         this.cycleRepository = cycleRepository;
     }
 
+
     private void requirePlotAccess(
             Jwt jwt,
             Long organizationId,

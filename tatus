@@ -1,0 +1,72 @@
+[1mdiff --git a/backend/smat-backend/src/main/java/com/smat/backend/farm/service/FarmService.java b/backend/smat-backend/src/main/java/com/smat/backend/farm/service/FarmService.java[m
+[1mindex 28a240f..33f91ce 100644[m
+[1m--- a/backend/smat-backend/src/main/java/com/smat/backend/farm/service/FarmService.java[m
+[1m+++ b/backend/smat-backend/src/main/java/com/smat/backend/farm/service/FarmService.java[m
+[36m@@ -35,10 +35,8 @@[m [mpublic class FarmService {[m
+     }[m
+ [m
+     @Transactional[m
+[31m-    public FarmResponse create([m
+[31m-            Long organizationId,[m
+[31m-            CreateFarmRequest request[m
+[31m-    ) {[m
+[32m+[m[32m    public FarmResponse create(Long organizationId, CreateFarmRequest request)[m
+[32m+[m[32m    {[m
+         var organization = organizationRepository[m
+                 .findById(organizationId)[m
+                 .orElseThrow(() ->[m
+[1mdiff --git a/backend/smat-backend/src/main/java/com/smat/backend/farmercatalog/service/FarmerCatalogService.java b/backend/smat-backend/src/main/java/com/smat/backend/farmercatalog/service/FarmerCatalogService.java[m
+[1mindex 511f504..575b26c 100644[m
+[1m--- a/backend/smat-backend/src/main/java/com/smat/backend/farmercatalog/service/FarmerCatalogService.java[m
+[1m+++ b/backend/smat-backend/src/main/java/com/smat/backend/farmercatalog/service/FarmerCatalogService.java[m
+[36m@@ -36,6 +36,7 @@[m [mpublic class FarmerCatalogService {[m
+         this.cycleRepository = cycleRepository;[m
+     }[m
+ [m
+[32m+[m
+     private void requirePlotAccess([m
+             Jwt jwt,[m
+             Long organizationId,[m
+[1mdiff --git a/backend/smat-backend/src/main/java/com/smat/backend/farminglog/media/FarmingLogReadService.java b/backend/smat-backend/src/main/java/com/smat/backend/farminglog/media/FarmingLogReadService.java[m
+[1mindex 976df06..a0c93c6 100644[m
+[1m--- a/backend/smat-backend/src/main/java/com/smat/backend/farminglog/media/FarmingLogReadService.java[m
+[1m+++ b/backend/smat-backend/src/main/java/com/smat/backend/farminglog/media/FarmingLogReadService.java[m
+[36m@@ -3,6 +3,11 @@[m [mpackage com.smat.backend.farminglog.media;[m
+ [m
+ import com.smat.backend.farminglog.dto.FarmingLogResponse;[m
+ [m
+[32m+[m[32mimport com.smat.backend.farminglog.repository.FarmingLogRepository;[m
+[32m+[m[32mimport com.smat.backend.pesticide.dto.PesticideApplicationResponse;[m
+[32m+[m[32mimport com.smat.backend.pesticide.service.PesticideApplicationService;[m
+[32m+[m[32mimport com.smat.backend.qc.dto.QcPhiAssessment;[m
+[32m+[m[32mimport com.smat.backend.qc.service.QcAccessService;[m
+ import org.springframework.beans.factory.annotation.Value;[m
+ import org.springframework.core.io.Resource;[m
+ import org.springframework.core.io.FileSystemResource;[m
+[36m@@ -15,6 +20,7 @@[m [mimport org.springframework.web.server.ResponseStatusException;[m
+ import java.io.IOException;[m
+ import java.nio.file.Files;[m
+ import java.nio.file.Path;[m
+[32m+[m[32mimport java.time.LocalDate;[m
+ import java.time.OffsetDateTime;[m
+ import java.util.List;[m
+ import java.util.UUID;[m
+[36m@@ -27,6 +33,9 @@[m [mpublic class FarmingLogReadService {[m
+     private final FarmingLogMediaAccessService access;[m
+ [m
+     private final Path storageDirectory;[m
+[32m+[m[32m    private final QcAccessService qcAccess;[m
+[32m+[m[32m    private final FarmingLogRepository logRepository;[m
+[32m+[m[32m    private final PesticideApplicationService pesticideService;[m
+ [m
+     public FarmingLogReadService([m
+             JdbcTemplate jdbc,[m
+[36m@@ -34,7 +43,10 @@[m [mpublic class FarmingLogReadService {[m
+             @Value([m
+                     "${smat.media.storage-directory:"[m
+                             + "./data/farming-log-photos}"[m
+[31m-            ) String storageDirectory[m
+[32m+[m[32m            ) String storageDirectory,[m
+[32m+[m[32m            QcAccessService qcAccess,[m
+[32m+[m[32m            FarmingLogRepository logRepository,[m
+[32m+[m[32m            PesticideA

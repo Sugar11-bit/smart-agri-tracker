@@ -20,7 +20,7 @@ class LoginScreen extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Farmer • Đăng nhập', style: TextStyle(fontSize: 24)),
+          const Text('Đăng nhập', style: TextStyle(fontSize: 24)),
           TextField(
             controller: username,
             enabled: !busy,

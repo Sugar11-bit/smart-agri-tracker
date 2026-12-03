@@ -35,10 +35,8 @@ public class FarmService {
     }
 
     @Transactional
-    public FarmResponse create(
-            Long organizationId,
-            CreateFarmRequest request
-    ) {
+    public FarmResponse create(Long organizationId, CreateFarmRequest request)
+    {
         var organization = organizationRepository
                 .findById(organizationId)
                 .orElseThrow(() ->
