@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../pesticide/data/pesticide_options.dart';
 import '../../pesticide/models/pesticide_application_model.dart';
 import '../data/farming_log_photo_model.dart';
 import '../data/farming_log_photo_storage.dart';
@@ -49,12 +50,19 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
   final List<XFile> _selectedPhotos = [];
 
   final _productNameController = TextEditingController();
-  final _activeIngredientController = TextEditingController();
-  final _appliedDoseController = TextEditingController();
-  final _doseUnitController = TextEditingController();
   final _phiDaysController = TextEditingController();
-  final _sourceReferenceController = TextEditingController();
   final _pesticideNotesController = TextEditingController();
+  final _quantityController = TextEditingController();
+
+  String? _selectedProduct;
+  String? _selectedUnit;
+  String? _selectedSource;
+
+  static const _unknownPhi = -1;
+  static const _customPhi = -2;
+  int _selectedPhi = _unknownPhi;
+
+  bool _showPesticideNotes = false;
 
   bool pickingPhoto = false;
 
@@ -185,11 +193,11 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
   }
 
   String? get _appliedDose =>
-      _optionalText(_appliedDoseController)?.replaceAll(',', '.');
+      _optionalText(_quantityController)?.replaceAll(',', '.');
 
   Future<void> saveLog() async {
-    if (!formKey.currentState!.validate()) return;
     if (saving || pickingPhoto || _loadingGps) return;
+    if (!formKey.currentState!.validate()) return;
 
     final organizationId = widget.plot['organizationId'] as int;
     final plotId = widget.plot['plotId'] as int;
@@ -209,21 +217,29 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
       clientCreatedAt: DateTime.now().toUtc().toIso8601String(),
     );
 
-    final pesticideApplications = [
-      if (log.activityType == 'SPRAYING')
+    final pesticideApplications = <PesticideApplicationModel>[];
+    if (log.activityType == 'SPRAYING') {
+      final phiDays = switch (_selectedPhi) {
+        _unknownPhi => null,
+        _customPhi => int.parse(_phiDaysController.text.trim()),
+        _ => _selectedPhi,
+      };
+      pesticideApplications.add(
         PesticideApplicationModel(
           localApplicationId: const Uuid().v4(),
           farmingLogLocalId: log.localId,
           userId: log.userId,
-          productName: _productNameController.text.trim(),
-          activeIngredient: _optionalText(_activeIngredientController),
+          productName: _selectedProduct == PesticideOptions.other
+              ? _productNameController.text.trim()
+              : _selectedProduct!,
           appliedDose: _appliedDose,
-          doseUnit: _optionalText(_doseUnitController),
-          phiDays: int.tryParse(_phiDaysController.text.trim()),
-          sourceReference: _optionalText(_sourceReferenceController),
+          doseUnit: _selectedUnit,
+          phiDays: phiDays,
+          sourceReference: phiDays == null ? null : _selectedSource,
           notes: _optionalText(_pesticideNotesController),
         ),
-    ];
+      );
+    }
 
     setState(() => saving = true);
 
@@ -294,112 +310,195 @@ class _FarmingLogFormScreenState extends State<FarmingLogFormScreen> {
   void dispose() {
     notesController.dispose();
     _productNameController.dispose();
-    _activeIngredientController.dispose();
-    _appliedDoseController.dispose();
-    _doseUnitController.dispose();
-    _pesticideNotesController.dispose();
+    _quantityController.dispose();
     _phiDaysController.dispose();
-    _sourceReferenceController.dispose();
+    _pesticideNotesController.dispose();
     super.dispose();
-  }
-
-  Widget _pesticideField({
-    required TextEditingController controller,
-    required String label,
-    int? maxLength,
-    TextInputType? keyboardType,
-    FormFieldValidator<String>? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: TextFormField(
-        controller: controller,
-        enabled: !saving,
-        maxLength: maxLength,
-        keyboardType: keyboardType,
-        validator: validator,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-    );
   }
 
   List<Widget> _pesticideFields() {
     return [
-      const Text('Thông tin thuốc bảo vệ thực vật'),
-      _pesticideField(
-        controller: _productNameController,
-        label: 'Tên thuốc (bắt buộc)',
-        maxLength: 200,
-        validator: (_) => _optionalText(_productNameController) == null
-            ? 'Vui lòng nhập tên thuốc'
-            : null,
+      Text(
+        'Thông tin thuốc BVTV',
+        style: Theme.of(context).textTheme.titleLarge,
       ),
-      _pesticideField(
-        controller: _activeIngredientController,
-        label: 'Hoạt chất',
-        maxLength: 300,
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        initialValue: _selectedProduct,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Chọn thuốc đã sử dụng',
+          border: OutlineInputBorder(),
+        ),
+        items: [
+          for (final product in PesticideOptions.products)
+            DropdownMenuItem(value: product, child: Text(product)),
+          const DropdownMenuItem(
+            value: PesticideOptions.other,
+            child: Text('Thuốc khác'),
+          ),
+        ],
+        onChanged: saving
+            ? null
+            : (value) => setState(() => _selectedProduct = value),
+        validator: (value) => value == null ? 'Vui lòng chọn thuốc' : null,
       ),
-      _pesticideField(
-        controller: _appliedDoseController,
-        label: 'Lượng sử dụng',
+      if (_selectedProduct == PesticideOptions.other) ...[
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _productNameController,
+          enabled: !saving,
+          maxLength: 200,
+          decoration: const InputDecoration(
+            labelText: 'Tên thuốc trên bao bì',
+            border: OutlineInputBorder(),
+          ),
+          validator: (value) =>
+              (value ?? '').trim().isEmpty ? 'Vui lòng nhập tên thuốc' : null,
+        ),
+      ],
+      const SizedBox(height: 12),
+      TextFormField(
+        controller: _quantityController,
+        enabled: !saving,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(
+          labelText: 'Số lượng đã sử dụng',
+          border: OutlineInputBorder(),
+        ),
         validator: (_) {
           final dose = _appliedDose;
-          if (dose == null) {
-            return _optionalText(_doseUnitController) == null
-                ? null
-                : 'Vui lòng nhập lượng sử dụng';
-          }
-          if (!RegExp(r'^[0-9]{1,10}(\.[0-9]{1,4})?$').hasMatch(dose) ||
+          if (dose == null ||
+              !RegExp(r'^[0-9]{1,10}(\.[0-9]{1,4})?$').hasMatch(dose) ||
               double.parse(dose) <= 0) {
             return 'Nhập số dương, tối đa 10 chữ số nguyên và 4 số lẻ';
           }
           return null;
         },
       ),
-      _pesticideField(
-        controller: _doseUnitController,
-        label: 'Đơn vị',
-        maxLength: 30,
-        validator: (_) =>
-            _appliedDose != null && _optionalText(_doseUnitController) == null
-            ? 'Vui lòng nhập đơn vị'
-            : null,
+      const SizedBox(height: 12),
+      FormField<String>(
+        initialValue: _selectedUnit,
+        validator: (value) =>
+            value == null ? 'Vui lòng chọn đơn vị tính' : null,
+        builder: (field) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Chọn đơn vị'),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final unit in PesticideOptions.units)
+                  ChoiceChip(
+                    label: Text(unit),
+                    selected: field.value == unit,
+                    onSelected: saving
+                        ? null
+                        : (selected) {
+                            _selectedUnit = selected ? unit : null;
+                            field.didChange(_selectedUnit);
+                          },
+                  ),
+              ],
+            ),
+            if (field.hasError)
+              Text(
+                field.errorText!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
       ),
-      _pesticideField(
-        controller: _phiDaysController,
-        label: 'Thời gian cách ly khai báo (ngày)',
-        keyboardType: TextInputType.number,
-        validator: (_) {
-          final text = _optionalText(_phiDaysController);
-          if (text == null) return null;
-          final days = int.tryParse(text);
-          if (!RegExp(r'^[0-9]+$').hasMatch(text) ||
-              days == null ||
-              days > 2147483647) {
-            return 'Vui lòng nhập số ngày nguyên không âm hợp lệ';
-          }
-          return null;
-        },
+      const SizedBox(height: 12),
+      const Text('Thời gian cách ly (PHI)'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final days in [
+            ...PesticideOptions.phiOptions,
+            _customPhi,
+            _unknownPhi,
+          ])
+            ChoiceChip(
+              label: Text(switch (days) {
+                _customPhi => 'Khác',
+                _unknownPhi => 'Chưa biết',
+                _ => '$days ngày',
+              }),
+              selected: _selectedPhi == days,
+              onSelected: saving
+                  ? null
+                  : (_) => setState(() {
+                      _selectedPhi = days;
+                      if (days == _unknownPhi) _selectedSource = null;
+                    }),
+            ),
+        ],
       ),
-      _pesticideField(
-        controller: _sourceReferenceController,
-        label: 'Căn cứ thời gian cách ly (ví dụ nhãn thuốc)',
-        maxLength: 500,
-        validator: (_) =>
-            _optionalText(_phiDaysController) != null &&
-                _optionalText(_sourceReferenceController) == null
-            ? 'Vui lòng nhập căn cứ thời gian cách ly'
-            : null,
+      if (_selectedPhi == _customPhi) ...[
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _phiDaysController,
+          enabled: !saving,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Số ngày cách ly',
+            border: OutlineInputBorder(),
+          ),
+          validator: (value) {
+            final text = (value ?? '').trim();
+            final days = int.tryParse(text);
+            if (!RegExp(r'^[0-9]+$').hasMatch(text) ||
+                days == null ||
+                days > 2147483647) {
+              return 'Nhập số ngày nguyên không âm hợp lệ';
+            }
+            return null;
+          },
+        ),
+      ],
+      if (_selectedPhi != _unknownPhi) ...[
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _selectedSource,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Nguồn thông tin PHI',
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            for (final source in PesticideOptions.sources)
+              DropdownMenuItem(value: source, child: Text(source)),
+          ],
+          onChanged: saving
+              ? null
+              : (value) => setState(() => _selectedSource = value),
+          validator: (value) =>
+              value == null ? 'Vui lòng chọn nguồn thông tin PHI' : null,
+        ),
+      ],
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: saving
+              ? null
+              : () =>
+                    setState(() => _showPesticideNotes = !_showPesticideNotes),
+          icon: Icon(_showPesticideNotes ? Icons.remove : Icons.add),
+          label: Text(_showPesticideNotes ? 'Ẩn ghi chú' : 'Thêm ghi chú'),
+        ),
       ),
-      _pesticideField(
-        controller: _pesticideNotesController,
-        label: 'Ghi chú sử dụng thuốc',
-        maxLength: 2000,
-      ),
+      if (_showPesticideNotes)
+        TextFormField(
+          controller: _pesticideNotesController,
+          enabled: !saving,
+          maxLines: 3,
+          maxLength: 2000,
+          decoration: const InputDecoration(
+            labelText: 'Ghi chú sử dụng thuốc',
+            border: OutlineInputBorder(),
+          ),
+        ),
       const SizedBox(height: 16),
     ];
   }

@@ -293,6 +293,33 @@ class _FarmingLogDetailScreenState extends State<FarmingLogDetailScreen> {
 
         Text(log['notes']?.toString() ?? 'Không có ghi chú'),
 
+        if (log['activity_type'] == 'SPRAYING') ...[
+          _sectionTitle('Thông tin thuốc BVTV'),
+          if (detail.pesticideApplications.isEmpty)
+            const Text('Nhật ký chưa có thông tin thuốc'),
+          for (final application in detail.pesticideApplications) ...[
+            _infoRow('Tên thuốc', application.productName),
+            if (application.activeIngredient != null)
+              _infoRow('Hoạt chất', application.activeIngredient),
+            if (application.appliedDose != null)
+              _infoRow(
+                'Lượng sử dụng',
+                '${application.appliedDose} ${application.doseUnit ?? ''}'
+                    .trim(),
+              ),
+            _infoRow(
+              'Thời gian cách ly',
+              application.phiDays == null
+                  ? 'Chưa biết'
+                  : '${application.phiDays} ngày',
+            ),
+            if (application.sourceReference != null)
+              _infoRow('Nguồn thông tin PHI', application.sourceReference),
+            if (application.notes != null)
+              _infoRow('Ghi chú sử dụng thuốc', application.notes),
+          ],
+        ],
+
         _sectionTitle('Ảnh minh chứng (${detail.photos.length})'),
 
         if (detail.photos.isEmpty) const Text('Nhật ký không có ảnh'),

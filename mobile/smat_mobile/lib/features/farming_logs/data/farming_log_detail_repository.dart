@@ -1,3 +1,4 @@
+import '../../pesticide/models/pesticide_application_model.dart';
 import '../../plots/data/plot_cache.dart';
 
 class FarmingLogDetail {
@@ -7,10 +8,13 @@ class FarmingLogDetail {
 
   final Map<String, Object?>? location;
 
+  final List<PesticideApplicationModel> pesticideApplications;
+
   const FarmingLogDetail({
     required this.log,
     required this.photos,
     required this.location,
+    required this.pesticideApplications,
   });
 
   bool get fullySynced {
@@ -70,9 +74,19 @@ class FarmingLogDetailRepository {
         limit: 1,
       );
 
+      final pesticides = await txn.query(
+        'farming_log_pesticide_applications',
+        where: 'user_id = ? AND farming_log_local_id = ?',
+        whereArgs: [userId, localId],
+        orderBy: 'local_application_id ASC',
+      );
+
       return FarmingLogDetail(
         log: logs.first,
         photos: photos,
+        pesticideApplications: pesticides
+            .map(PesticideApplicationModel.fromDatabase)
+            .toList(),
         location: locations.isEmpty ? null : locations.first,
       );
     });
