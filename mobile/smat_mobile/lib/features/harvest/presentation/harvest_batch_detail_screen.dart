@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../qc/models/qc_inspection_model.dart';
+import '../../qc/presentation/inspection_history.dart';
 import '../data/harvest_batch_repository.dart';
 import '../models/harvest_batch_model.dart';
 import 'harvest_batch_form_screen.dart';
@@ -24,6 +26,10 @@ class HarvestBatchDetailScreen extends StatefulWidget {
 
 class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
   late Future<HarvestBatchModel> _future;
+  Future<List<QcInspectionModel>>? _history;
+
+  Future<List<QcInspectionModel>> _loadHistory() => widget.repository
+      .getInspectionHistory(token: widget.token, batchId: widget.batchId);
 
   bool _submitting = false;
 
@@ -44,6 +50,7 @@ class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
   void _refresh() {
     setState(() {
       _future = _load();
+      _history = null;
     });
   }
 
@@ -233,6 +240,9 @@ class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
 
               if (batch.status == 'SUBMITTED')
                 const Text('Lô đã gửi và đang chờ QC kiểm định.'),
+
+              const Divider(),
+              InspectionHistory(history: _history ??= _loadHistory()),
             ],
           );
         },

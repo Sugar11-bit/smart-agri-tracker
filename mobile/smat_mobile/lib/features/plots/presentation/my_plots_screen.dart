@@ -11,6 +11,7 @@ import '../data/plots_repository.dart';
 
 import '../../harvest/data/harvest_batch_repository.dart';
 import '../../harvest/data/harvest_event_repository.dart';
+import '../../qc/data/qc_inspection_repository.dart';
 import '../../qc/data/qc_farming_log_repository.dart';
 import '../../qc/presentation/qc_farming_log_list_screen.dart';
 
@@ -19,6 +20,7 @@ class MyPlotsScreen extends StatelessWidget {
   final PlotCache cache;
   final FarmerCatalogRepository catalogRepository;
   final QcFarmingLogRepository qcRepository;
+  final QcInspectionRepository qcInspectionRepository;
   final HarvestBatchRepository harvestBatchRepository;
   final HarvestEventRepository harvestEventRepository;
   final Session session;
@@ -33,6 +35,7 @@ class MyPlotsScreen extends StatelessWidget {
     required this.cache,
     required this.catalogRepository,
     required this.qcRepository,
+    required this.qcInspectionRepository,
     required this.harvestBatchRepository,
     required this.harvestEventRepository,
     required this.session,
@@ -118,6 +121,8 @@ class MyPlotsScreen extends StatelessWidget {
                                       plotName: plot['plotName'] as String,
                                       token: session.token,
                                       repository: qcRepository,
+                                      inspectionRepository:
+                                          qcInspectionRepository,
                                     ),
                                   ),
                                 );

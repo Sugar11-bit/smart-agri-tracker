@@ -17,7 +17,7 @@ class ApiClient {
   Future<dynamic> request(
     String path, {
     String? token,
-    Map<String, String>? body,
+    Map<String, Object?>? body,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
     final headers = {
@@ -32,6 +32,6 @@ class ApiClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiFailure(response.statusCode);
     }
-    return jsonDecode(response.body);
+    return jsonDecode(utf8.decode(response.bodyBytes));
   }
 }

@@ -276,7 +276,7 @@ public class HarvestBatchRepository {
                 product_form = ?,
                 version = version + 1
             WHERE id = ?
-              AND status = 'DRAFT'
+              AND status IN ('DRAFT', 'NEEDS_REVISION')
               AND version = ?
             """,
                 name,
@@ -297,7 +297,7 @@ public class HarvestBatchRepository {
                 submitted_at = NOW(),
                 version = version + 1
             WHERE id = ?
-              AND status = 'DRAFT'
+              AND status IN ('DRAFT', 'NEEDS_REVISION')
               AND version = ?
             """,
                 batchId,

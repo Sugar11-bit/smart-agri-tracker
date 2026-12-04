@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
 
+import '../../qc/models/qc_inspection_model.dart';
 import '../models/harvest_batch_model.dart';
 import '../models/harvest_event_model.dart';
 
@@ -131,6 +132,20 @@ class HarvestBatchRepository {
     );
 
     return HarvestBatchModel.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<List<QcInspectionModel>> getInspectionHistory({
+    required String token,
+    required int batchId,
+  }) async {
+    final data = await _request(
+      token: token,
+      method: 'GET',
+      suffix: '/$batchId/inspections',
+    ) as List<dynamic>;
+    return data
+        .map((row) => QcInspectionModel.fromJson(row as Map<String, dynamic>))
+        .toList();
   }
 
   Future<HarvestBatchModel> create({

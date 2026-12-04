@@ -7,6 +7,8 @@ import com.smat.backend.harvest.repository
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import com.smat.backend.qc.dto.QcInspectionResponse;
+import com.smat.backend.qc.repository.QcInspectionRepository;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +22,16 @@ public class HarvestBatchService {
     private final HarvestBatchRepository repository;
 
     private final HarvestEventService harvestEventService;
+    private final QcInspectionRepository inspections;
 
     public HarvestBatchService(
             HarvestBatchRepository repository,
-            HarvestEventService harvestEventService
+            HarvestEventService harvestEventService,
+            QcInspectionRepository inspections
     ) {
 
         this.repository = repository;
+        this.inspections = inspections;
 
         this.harvestEventService =
                 harvestEventService;
@@ -364,6 +369,12 @@ public class HarvestBatchService {
     }
 
     @Transactional(readOnly = true)
+    public List<QcInspectionResponse> getInspectionHistory(Jwt jwt, Long batchId) {
+        requireOwnedBatch(jwt, batchId, false);
+        return inspections.findHistory(batchId);
+    }
+
+    @Transactional(readOnly = true)
     public HarvestBatchResponse getDetail(
             Jwt jwt,
             Long batchId
@@ -381,8 +392,8 @@ public class HarvestBatchService {
             Long version
     ) {
 
-        if (!"DRAFT".equals(batch.status())) {
-            throw conflict("Batch is not DRAFT");
+        if (!"DRAFT".equals(batch.status()) && !"NEEDS_REVISION".equals(batch.status())) {
+            throw conflict("Batch is not editable");
         }
 
         if (!Objects.equals(

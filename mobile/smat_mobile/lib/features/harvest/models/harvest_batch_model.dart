@@ -53,9 +53,9 @@ class HarvestBatchModel {
     );
   }
 
-  bool get canEdit => status == 'DRAFT';
+  bool get canEdit => status == 'DRAFT' || status == 'NEEDS_REVISION';
 
-  bool get canSubmit => status == 'DRAFT';
+  bool get canSubmit => canEdit;
 
   String get statusLabel {
     switch (status) {

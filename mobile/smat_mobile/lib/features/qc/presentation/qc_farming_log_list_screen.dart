@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/qc_inspection_repository.dart';
+import 'qc_batch_inspection_screen.dart';
 import '../data/qc_farming_log_repository.dart';
 import '../models/qc_farming_log_model.dart';
 
@@ -13,6 +15,7 @@ class QcFarmingLogListScreen extends StatefulWidget {
   final String token;
 
   final QcFarmingLogRepository repository;
+  final QcInspectionRepository inspectionRepository;
 
   const QcFarmingLogListScreen({
     super.key,
@@ -21,6 +24,7 @@ class QcFarmingLogListScreen extends StatefulWidget {
     required this.plotName,
     required this.token,
     required this.repository,
+    required this.inspectionRepository,
   });
 
   @override
@@ -70,6 +74,21 @@ class _QcFarmingLogListScreenState extends State<QcFarmingLogListScreen> {
         title: Text(widget.plotName),
 
         actions: [
+          IconButton(
+            tooltip: 'Kiểm định lô thu hoạch',
+            icon: const Icon(Icons.fact_check_outlined),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => QcBatchListScreen(
+                  organizationId: widget.organizationId,
+                  plotId: widget.plotId,
+                  token: widget.token,
+                  repository: widget.inspectionRepository,
+                  logRepository: widget.repository,
+                ),
+              ),
+            ),
+          ),
           IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),

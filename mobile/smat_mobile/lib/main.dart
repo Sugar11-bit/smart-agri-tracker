@@ -15,6 +15,7 @@ import 'features/harvest/data/harvest_event_repository.dart';
 import 'features/plots/data/plot_cache.dart';
 import 'features/plots/data/plots_repository.dart';
 import 'features/plots/presentation/my_plots_screen.dart';
+import 'features/qc/data/qc_inspection_repository.dart';
 import 'features/qc/data/qc_farming_log_repository.dart';
 
 void main() {
@@ -272,6 +273,7 @@ class _FarmerHomeState extends State<FarmerHome> with WidgetsBindingObserver {
                       harvestEventRepository: HarvestEventRepository(
                         client: api.client,
                       ),
+                      qcInspectionRepository: QcInspectionRepository(api),
                       qcRepository: QcFarmingLogRepository(client: api.client),
                       readAccessToken: () async =>
                           identical(session, screenSession)

@@ -5,6 +5,7 @@ import com.smat.backend.harvest.dto.*;
 import com.smat.backend.harvest.service
         .HarvestBatchService;
 
+import com.smat.backend.qc.dto.QcInspectionResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -73,6 +74,13 @@ public class HarvestBatchController {
                 jwt,
                 productionCycleId
         );
+    }
+
+    @GetMapping("/{batchId}/inspections")
+    public List<QcInspectionResponse> getInspectionHistory(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long batchId
+    ) {
+        return service.getInspectionHistory(jwt, batchId);
     }
 
     @GetMapping("/{batchId}")
