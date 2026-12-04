@@ -5,7 +5,9 @@ import '../../farmer_catalog/data/farmer_catalog_repository.dart';
 import '../data/farming_log_local_repository.dart';
 import 'farming_log_form_screen.dart';
 import '../../farmer_catalog/service/farmer_catalog_prefetch_service.dart';
+import '../../harvest/data/harvest_batch_repository.dart';
 import '../../harvest/data/harvest_event_repository.dart';
+import '../../harvest/presentation/harvest_batch_list_screen.dart';
 import '../../harvest/presentation/harvest_event_list_screen.dart';
 
 class FarmingLogSelectionScreen extends StatefulWidget {
@@ -14,6 +16,7 @@ class FarmingLogSelectionScreen extends StatefulWidget {
   final FarmerCatalogRepository catalogRepository;
   final FarmingLogLocalRepository logRepository;
   final HarvestEventRepository harvestEventRepository;
+  final HarvestBatchRepository harvestBatchRepository;
 
   const FarmingLogSelectionScreen({
     super.key,
@@ -22,6 +25,7 @@ class FarmingLogSelectionScreen extends StatefulWidget {
     required this.catalogRepository,
     required this.logRepository,
     required this.harvestEventRepository,
+    required this.harvestBatchRepository,
   });
 
   @override
@@ -273,6 +277,21 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
     );
   }
 
+  void _openHarvestBatches() {
+    final cycleId = _selectedCycle?['id'] as int?;
+    if (_selectedPlanting == null || cycleId == null) return;
+
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => HarvestBatchListScreen(
+          productionCycleId: cycleId,
+          token: widget.session.token,
+          repository: widget.harvestBatchRepository,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final canOpenCycle =
@@ -421,6 +440,14 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
             onPressed: canOpenCycle ? _openHarvestEvents : null,
             icon: const Icon(Icons.agriculture),
             label: const Text('Nhật ký thu hoạch'),
+          ),
+
+          const SizedBox(height: 12),
+
+          OutlinedButton.icon(
+            onPressed: canOpenCycle ? _openHarvestBatches : null,
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('Lô thu hoạch'),
           ),
 
           const SizedBox(height: 12),

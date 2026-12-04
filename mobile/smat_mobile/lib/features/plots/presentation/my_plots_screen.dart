@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../core/security/token_storage.dart';
 import '../data/plots_repository.dart';
 
+import '../../harvest/data/harvest_batch_repository.dart';
 import '../../harvest/data/harvest_event_repository.dart';
 import '../../qc/data/qc_farming_log_repository.dart';
 import '../../qc/presentation/qc_farming_log_list_screen.dart';
@@ -18,6 +19,7 @@ class MyPlotsScreen extends StatelessWidget {
   final PlotCache cache;
   final FarmerCatalogRepository catalogRepository;
   final QcFarmingLogRepository qcRepository;
+  final HarvestBatchRepository harvestBatchRepository;
   final HarvestEventRepository harvestEventRepository;
   final Session session;
   final PlotsResult? result;
@@ -31,6 +33,7 @@ class MyPlotsScreen extends StatelessWidget {
     required this.cache,
     required this.catalogRepository,
     required this.qcRepository,
+    required this.harvestBatchRepository,
     required this.harvestEventRepository,
     required this.session,
     required this.result,
@@ -132,6 +135,8 @@ class MyPlotsScreen extends StatelessWidget {
                                     ),
                                     readAccessToken: readAccessToken,
                                     catalogRepository: catalogRepository,
+                                    harvestBatchRepository:
+                                        harvestBatchRepository,
                                     harvestEventRepository:
                                         harvestEventRepository,
                                     cache: cache,
