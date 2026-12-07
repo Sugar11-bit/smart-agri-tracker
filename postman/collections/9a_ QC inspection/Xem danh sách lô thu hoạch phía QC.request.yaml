@@ -1,0 +1,9 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/qc/harvest-batches"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessQC}}"
+order: 1000
