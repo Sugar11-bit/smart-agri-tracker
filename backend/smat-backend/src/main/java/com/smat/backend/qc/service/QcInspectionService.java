@@ -14,6 +14,7 @@ import com.smat.backend.qc.repository
 import com.smat.backend.pesticide.service
         .HarvestEligibilityService.Status;
 
+import com.smat.backend.traceability.repository.TraceabilityOriginRepository;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +45,7 @@ public class QcInspectionService {
     private final JdbcTemplate jdbc;
 
     private final ObjectMapper mapper;
+    private final TraceabilityOriginRepository originRepository;
 
     public QcInspectionService(
 
@@ -59,7 +61,8 @@ public class QcInspectionService {
 
             JdbcTemplate jdbc,
 
-            ObjectMapper mapper
+            ObjectMapper mapper,
+            TraceabilityOriginRepository originRepository
 
     ) {
 
@@ -72,6 +75,7 @@ public class QcInspectionService {
 
         this.jdbc = jdbc;
         this.mapper = mapper;
+        this.originRepository = originRepository;
     }
 
     @Transactional(readOnly = true)
@@ -218,13 +222,7 @@ public class QcInspectionService {
         return buildReview(row, scope);
     }
 
-    private QcReviewResponse buildReview(
-
-            HarvestBatchRepository.BatchRow row,
-
-            QcBatchAccessService.BatchScope scope
-
-    ) {
+    private QcReviewResponse buildReview(HarvestBatchRepository.BatchRow row, QcBatchAccessService.BatchScope scope) {
 
         var batch = batches.toResponse(row);
 
@@ -255,6 +253,8 @@ public class QcInspectionService {
         evidence.put("batch", batch);
         evidence.put("logs", logs);
         evidence.put("applications", applications);
+        var origin = originRepository.findByBatchId(scope.batchId());
+        evidence.put("origin", origin);
 
         String token = hash(json(evidence));
 
@@ -268,7 +268,8 @@ public class QcInspectionService {
                 logs,
                 applications,
 
-                token
+                token,
+                origin
         );
     }
 

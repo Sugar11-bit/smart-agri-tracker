@@ -33,7 +33,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/public/trace/**",
                                 "/trace/**",
-                                "/trace.html"
+                                "/trace.html",
+                                "/trace-assets/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
