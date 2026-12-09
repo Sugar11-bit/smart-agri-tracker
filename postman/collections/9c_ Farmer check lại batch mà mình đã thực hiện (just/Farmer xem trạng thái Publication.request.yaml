@@ -1,0 +1,9 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/me/harvest-batches/2/publication"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessFarmer}}"
+order: 1000

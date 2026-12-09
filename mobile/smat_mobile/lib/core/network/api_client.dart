@@ -32,6 +32,7 @@ class ApiClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiFailure(response.statusCode);
     }
+    if (response.statusCode == 204) return null;
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 }

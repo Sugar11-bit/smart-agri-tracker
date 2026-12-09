@@ -6,6 +6,7 @@ import com.smat.backend.harvest.service
         .HarvestBatchService;
 
 import com.smat.backend.qc.dto.QcInspectionResponse;
+import com.smat.backend.traceability.dto.PublicationResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -130,6 +131,20 @@ public class HarvestBatchController {
                 jwt,
                 batchId,
                 request.version()
+        );
+    }
+    @GetMapping("/{batchId}/publication")
+    public PublicationResponse getPublication(
+
+            @AuthenticationPrincipal Jwt jwt,
+
+            @PathVariable Long batchId
+
+    ) {
+
+        return service.getPublication(
+                jwt,
+                batchId
         );
     }
 }

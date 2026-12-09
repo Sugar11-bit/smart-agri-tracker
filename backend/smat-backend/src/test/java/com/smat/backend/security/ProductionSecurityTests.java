@@ -32,4 +32,7 @@ class ProductionSecurityTests {
     @Test void developmentPageIsNotPublicOutsideDev() throws Exception {
         assertEquals(401,status("/admin-smat.html"));
     }
+    @Test void qrPathServesThePublicTracePageWithoutAuthentication() throws Exception {
+        assertEquals(200, status("/trace/00000000-0000-0000-0000-000000000001"));
+    }
 }

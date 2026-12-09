@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../harvest/models/harvest_batch_model.dart';
+import '../../traceability/data/publication_repository.dart';
+import '../../traceability/presentation/publication_screen.dart';
 import '../data/qc_farming_log_repository.dart';
 import '../data/qc_inspection_repository.dart';
 import '../models/qc_inspection_model.dart';
@@ -158,12 +160,7 @@ class _QcBatchInspectionScreenState extends State<_QcBatchInspectionScreen> {
         historyConfirmed: _confirmed,
         verifiedIds: _verified,
       );
-      if (mounted) {
-        setState(() {
-          _review = null;
-          _history = _loadHistory();
-        });
-      }
+      if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -172,6 +169,22 @@ class _QcBatchInspectionScreenState extends State<_QcBatchInspectionScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _openPublication() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PublicationScreen(
+          batchId: widget.batch.id,
+          batchVersion: widget.batch.version,
+          batchStatus: widget.batch.status,
+          token: widget.token,
+          isQc: true,
+          repository: PublicationRepository(client: widget.repository.api.client),
+        ),
+      ),
+    );
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _openLog(int logId) {
@@ -323,6 +336,16 @@ class _QcBatchInspectionScreenState extends State<_QcBatchInspectionScreen> {
               if (snapshot.hasError) return Text(_errorMessage(snapshot.error));
               return _reviewForm(snapshot.data!);
             },
+          ),
+        if (const {
+          'APPROVED',
+          'PUBLISHED',
+          'NEEDS_REVISION',
+        }.contains(widget.batch.status))
+          OutlinedButton.icon(
+            onPressed: _saving ? null : _openPublication,
+            icon: const Icon(Icons.qr_code),
+            label: const Text('Hồ sơ truy xuất'),
           ),
         InspectionHistory(history: _history),
       ],

@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/public/trace/6d1ca5c2-0368-4d9d-a238-c3bfefa709bd"
+method: GET
+order: 1000

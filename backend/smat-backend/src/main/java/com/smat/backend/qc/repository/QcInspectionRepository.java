@@ -9,9 +9,51 @@ import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class QcInspectionRepository {
+    public record ApprovedEvidence(
+            Long inspectionId,
+            Long batchVersion,
+            String snapshot
+    ) {}
+
+    public Optional<ApprovedEvidence> findLatestApproval(
+            Long batchId
+    ) {
+
+        return jdbc.query("""
+        SELECT
+            id,
+            batch_version,
+            evidence_snapshot::text AS snapshot
+
+        FROM qc_inspections
+
+        WHERE harvest_batch_id = ?
+          AND decision = 'APPROVED'
+          AND phi_status = 'PASS'
+          AND history_confirmed = TRUE
+
+        ORDER BY id DESC
+        LIMIT 1
+        """,
+
+                (rs, n) -> new ApprovedEvidence(
+
+                        rs.getLong("id"),
+
+                        rs.getLong("batch_version"),
+
+                        rs.getString("snapshot")
+                ),
+
+                batchId
+
+        ).stream().findFirst();
+    }
+
 
     private final JdbcTemplate jdbc;
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../qc/models/qc_inspection_model.dart';
+import '../../traceability/data/publication_repository.dart';
+import '../../traceability/presentation/publication_screen.dart';
 import '../../qc/presentation/inspection_history.dart';
 import '../data/harvest_batch_repository.dart';
 import '../models/harvest_batch_model.dart';
@@ -52,6 +54,22 @@ class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
       _future = _load();
       _history = null;
     });
+  }
+
+  Future<void> _openPublication(HarvestBatchModel batch) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PublicationScreen(
+          batchId: batch.id,
+          batchVersion: batch.version,
+          batchStatus: batch.status,
+          token: widget.token,
+          isQc: false,
+          repository: PublicationRepository(client: widget.repository.client),
+        ),
+      ),
+    );
+    if (mounted) _refresh();
   }
 
   Future<void> _edit(HarvestBatchModel batch) async {
@@ -242,6 +260,12 @@ class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
                 const Text('Lô đã gửi và đang chờ QC kiểm định.'),
 
               const Divider(),
+              if (const {'PUBLISHED', 'NEEDS_REVISION'}.contains(batch.status))
+                OutlinedButton.icon(
+                  onPressed: () => _openPublication(batch),
+                  icon: const Icon(Icons.qr_code),
+                  label: const Text('Hồ sơ truy xuất'),
+                ),
               InspectionHistory(history: _history ??= _loadHistory()),
             ],
           );

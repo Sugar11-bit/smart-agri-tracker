@@ -193,6 +193,31 @@ public class QcInspectionService {
         );
     }
 
+    @Transactional
+    public QcReviewResponse loadCurrentEvidenceForPublication(
+            Jwt jwt,
+            Long batchId
+    ) {
+
+        var scope = access.requireAccess(jwt, batchId);
+
+        evidenceLock.lock(scope.plotId());
+
+        var row = batches.lockById(batchId)
+                .orElseThrow();
+
+        scope = access.requireAccess(jwt, batchId);
+
+        if (!"APPROVED".equals(row.status())) {
+
+            throw conflict(
+                    "Batch is not APPROVED"
+            );
+        }
+
+        return buildReview(row, scope);
+    }
+
     private QcReviewResponse buildReview(
 
             HarvestBatchRepository.BatchRow row,

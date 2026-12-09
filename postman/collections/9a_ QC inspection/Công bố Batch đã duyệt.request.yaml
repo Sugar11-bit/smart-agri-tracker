@@ -1,0 +1,12 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/qc/harvest-batches/2/publish"
+method: POST
+body:
+  type: json
+  content: "{\r\n    \"version\": 3\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessQC}}"
+order: 2000

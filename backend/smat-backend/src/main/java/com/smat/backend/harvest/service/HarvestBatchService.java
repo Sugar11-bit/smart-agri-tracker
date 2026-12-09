@@ -5,6 +5,9 @@ import com.smat.backend.harvest.dto.*;
 import com.smat.backend.harvest.repository
         .HarvestBatchRepository;
 
+import com.smat.backend.traceability.dto.PublicationResponse;
+import com.smat.backend.traceability.repository.TraceabilityRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import com.smat.backend.qc.dto.QcInspectionResponse;
@@ -13,6 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.*;
 
@@ -23,11 +27,15 @@ public class HarvestBatchService {
 
     private final HarvestEventService harvestEventService;
     private final QcInspectionRepository inspections;
+    private final TraceabilityRepository traceabilityRepository;
+    private final String publicBaseUrl;
 
     public HarvestBatchService(
             HarvestBatchRepository repository,
             HarvestEventService harvestEventService,
-            QcInspectionRepository inspections
+            QcInspectionRepository inspections,
+            TraceabilityRepository traceabilityRepository,
+            @Value("${smat.traceability.public-base-url}") String publicBaseUrl
     ) {
 
         this.repository = repository;
@@ -35,6 +43,8 @@ public class HarvestBatchService {
 
         this.harvestEventService =
                 harvestEventService;
+        this.traceabilityRepository = traceabilityRepository;
+        this.publicBaseUrl = publicBaseUrl.replaceAll("/+$", "");
     }
 
     public record CreateResult(
@@ -525,4 +535,52 @@ public class HarvestBatchService {
                 message
         );
     }
+
+    @Transactional(readOnly = true)
+    public PublicationResponse getPublication(
+            Jwt jwt,
+            Long batchId
+    ) {
+
+        var batch = requireOwnedBatch(
+                jwt,
+                batchId,
+                false
+        );
+
+        var publication =
+                traceabilityRepository
+                        .findLatest(batchId)
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "Publication not found"
+                                )
+                        );
+
+        var token =
+                traceabilityRepository
+                        .findToken(batchId)
+                        .orElseThrow();
+
+        return new PublicationResponse(
+
+                batchId,
+
+                publication.id(),
+
+                publication.version(),
+
+                publication.status(),
+
+                batch.version(),
+
+                token,
+
+                publicBaseUrl + "/trace/" + token,
+
+                publication.publishedAt()
+        );
+    }
+
 }
