@@ -30,7 +30,7 @@ Giữ ổn định khóa JWT giữa các lần chạy. Đổi khóa sẽ làm to
 
 ## Bootstrap Admin lần đầu
 
-Bootstrap chỉ chạy trong profile `dev` khi bật `SMAT_BOOTSTRAP_ENABLED=true`.
+Trên máy local, bootstrap chỉ chạy trong profile `dev` khi bật `SMAT_BOOTSTRAP_ENABLED=true`.
 Cần thiết lập thêm:
 
 - `SMAT_BOOTSTRAP_USERNAME`: tên đăng nhập mới, tối đa 60 ký tự, không chỉ gồm khoảng trắng.
@@ -42,6 +42,11 @@ Nó không tự tạo organization. Nếu username đã tồn tại, nó chủ �
 Sau khi tạo thành công, đặt `SMAT_BOOTSTRAP_ENABLED=false` và bỏ các biến mật khẩu bootstrap trước khi chạy lại.
 Đợt kiểm tra chương trình không tự tạo Admin hay thay đổi dữ liệu thật.
 
+## Tạo Admin đầu tiên trên Render
+
+Khi Neon chưa có tổ chức và user, profile `prod` có thể tạo một Admin duy nhất. Trên Render, đặt `SMAT_BOOTSTRAP_USERNAME` (tên đăng nhập), `SMAT_BOOTSTRAP_PASSWORD` (mật khẩu riêng ít nhất 12 ký tự), `SMAT_BOOTSTRAP_ORGANIZATION_CODE` và `SMAT_BOOTSTRAP_ORGANIZATION_NAME`. Sau đó đổi `SMAT_BOOTSTRAP_ENABLED=true` và chờ deploy thành công. Kiểm tra tài khoản đăng nhập được; cuối cùng đổi flag về `false` và xóa biến mật khẩu bootstrap khỏi Render. Bootstrap bỏ qua database đã có tổ chức hoặc user; không sửa tài khoản đang tồn tại.
+
+Không gửi mật khẩu qua chat hoặc đưa vào Git. Không bật profile `dev` trên Render.
 ## API xác thực
 
 - `POST /api/v1/auth/login`: JSON gồm `username`, `password`; thành công trả Bearer token.
@@ -85,4 +90,3 @@ truyền sang terminal khác. Không dùng -DskipTests để che lỗi build.
 - `Bootstrap username already exists`: tắt bootstrap và kiểm tra tài khoản hiện có.
 
 Không sửa Flyway V1 đã áp dụng, không dùng `clean` của Flyway và không xóa dữ liệu để xử lý lỗi khởi động.
-
