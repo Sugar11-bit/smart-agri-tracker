@@ -32,6 +32,11 @@ class ProductionSecurityTests {
     @Test void developmentPageIsNotPublicOutsideDev() throws Exception {
         assertEquals(401,status("/admin-smat.html"));
     }
+    @Test void adminDashboardLoadsButCatalogRequiresLogin() throws Exception {
+        assertEquals(200, status("/admin-dashboard.html"));
+        assertEquals(200, status("/admin-assets/admin.js"));
+        assertEquals(401, status("/api/v1/admin/catalog/organizations"));
+    }
     @Test void qrPathServesThePublicTracePageWithoutAuthentication() throws Exception {
         assertEquals(200, status("/trace/00000000-0000-0000-0000-000000000001"));
     }

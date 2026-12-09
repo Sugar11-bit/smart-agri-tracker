@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Agri-Tracker · Quản trị</title>
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+  <script src="/admin-assets/admin.js" defer></script>
+</head>
+<body>
+<header><h1>Smart Agri-Tracker</h1><p>Quản trị tổ chức và vùng trồng</p></header>
+<main>
+  <section class="card" id="loginCard">
+    <h2>Đăng nhập Admin</h2>
+    <form id="loginForm" class="form"><label>Tài khoản<input name="username" autocomplete="username" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label><button>Đăng nhập</button></form>
+  </section>
+  <div id="workspace" hidden>
+    <section class="card"><div class="heading"><h2>Tổ chức</h2><button id="logoutBtn" class="secondary">Đăng xuất</button></div>
+      <div class="form"><label>Đang quản lý<select id="orgSelect"></select></label><div class="actions"><button id="orgCreateBtn">Thêm tổ chức</button><button id="orgEditBtn" class="secondary">Sửa tên</button><button id="orgStatusBtn" class="secondary">Ngưng / Kích hoạt</button></div></div>
+    </section>
+    <section class="card"><h2>Trang trại</h2><div id="farmsForm"></div><div id="farmsList"></div></section>
+    <section class="card"><h2>Khu đất</h2><div id="plotsForm"></div><div id="plotsList"></div></section>
+    <section class="card"><h2>Danh mục cây trồng</h2>
+      <form id="cropForm" class="form"><label>Mã cây<input name="cropCode" required maxlength="40"></label><label>Tên cây<input name="cropName" required maxlength="100"></label><label>Chu kỳ<select name="lifeCycle"><option value="ANNUAL">Hằng năm</option><option value="PERENNIAL">Lâu năm</option><option value="OTHER">Khác</option></select></label><button>Thêm loại cây</button></form><div id="cropsList"></div>
+      <form id="varietyForm" class="form"><label>Loại cây<select name="cropTypeId" id="varietyCrop" required></select></label><label>Tên giống<input name="varietyName" required maxlength="120"></label><button>Thêm giống</button></form><div id="varietiesList"></div>
+    </section>
+    <section class="card"><h2>Đợt trồng</h2><div id="plantingsForm"></div><div id="plantingsList"></div></section>
+    <section class="card"><h2>Kỳ sản xuất</h2><div id="production-cyclesForm"></div><div id="production-cyclesList"></div></section>
+    <section class="card"><h2>Nhân sự</h2><form id="staffForm" class="form"><label>Tài khoản<input name="username" required maxlength="60"></label><label>Họ tên<input name="fullName" required maxlength="150"></label><label>Mật khẩu ban đầu<input name="password" type="password" required autocomplete="new-password"></label><label>Vai trò<select name="role"><option>FARMER</option><option>QC</option></select></label><button>Thêm nhân sự</button></form><div id="membersList"></div></section>
+    <section class="card"><h2>Phân công khu đất</h2><form id="assignmentForm" class="form"><label>Khu đất<select name="plotId" id="assignmentPlot"></select></label><label>Nhân sự<select name="membershipId" id="assignmentMember"></select></label><button>Thêm phân công</button></form><div id="assignmentsList"></div></section>
+  </div>
+  <p id="message" role="status" aria-live="polite">Sẵn sàng.</p>
+</main>
+</body>
+</html>

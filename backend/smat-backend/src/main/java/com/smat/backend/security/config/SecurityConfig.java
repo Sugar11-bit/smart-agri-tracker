@@ -34,7 +34,9 @@ public class SecurityConfig {
                                 "/api/v1/public/trace/**",
                                 "/trace/**",
                                 "/trace.html",
-                                "/trace-assets/**"
+                                "/trace-assets/**",
+                                "/admin-dashboard.html",
+                                "/admin-assets/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
