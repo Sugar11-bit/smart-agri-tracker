@@ -10,6 +10,7 @@ import com.smat.backend.qc.dto.QcPhiAssessment;
 import com.smat.backend.qc.service.QcAccessService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.io.FileNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -36,6 +38,7 @@ public class FarmingLogReadService {
     private final QcAccessService qcAccess;
     private final FarmingLogRepository logRepository;
     private final PesticideApplicationService pesticideService;
+    private final CloudinaryStorageService cloudinaryStorageService;
 
     public FarmingLogReadService(
             JdbcTemplate jdbc,
@@ -46,7 +49,8 @@ public class FarmingLogReadService {
             ) String storageDirectory,
             QcAccessService qcAccess,
             FarmingLogRepository logRepository,
-            PesticideApplicationService pesticideService
+            PesticideApplicationService pesticideService,
+            CloudinaryStorageService cloudinaryStorageService
     ) {
         this.jdbc = jdbc;
         this.access = access;
@@ -58,6 +62,7 @@ public class FarmingLogReadService {
         this.qcAccess = qcAccess;
         this.logRepository = logRepository;
         this.pesticideService = pesticideService;
+        this.cloudinaryStorageService = cloudinaryStorageService;
     }
 
     private DetailResponse loadDetail(
@@ -170,7 +175,8 @@ public class FarmingLogReadService {
 
     private record StoredPhoto(
             String fileName,
-            String contentType
+            String contentType,
+            String cloudPublicId
     ) {}
 
     public record PhotoFile(
@@ -236,7 +242,8 @@ public class FarmingLogReadService {
         String sql = """
             SELECT
                 file_name,
-                content_type
+                content_type,
+                cloud_public_id
             FROM farming_log_photos
             WHERE id = ?
               AND farming_log_id = ?
@@ -246,7 +253,8 @@ public class FarmingLogReadService {
                 sql,
                 (rs, rowNum) -> new StoredPhoto(
                         rs.getString("file_name"),
-                        rs.getString("content_type")
+                        rs.getString("content_type"),
+                        rs.getString("cloud_public_id")
                 ),
                 photoId,
                 logId
@@ -269,6 +277,19 @@ public class FarmingLogReadService {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     "Unsupported stored image type"
             );
+        }
+
+        if (photo.cloudPublicId() != null) {
+            try {
+                byte[] bytes = cloudinaryStorageService.download(
+                        photo.cloudPublicId(), photo.contentType()
+                );
+                return new PhotoFile(new ByteArrayResource(bytes), photo.contentType());
+            } catch (FileNotFoundException ex) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo file unavailable");
+            } catch (IOException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Photo storage unavailable", ex);
+            }
         }
 
         Path candidate = storageDirectory

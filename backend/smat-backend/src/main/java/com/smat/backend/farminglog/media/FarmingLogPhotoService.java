@@ -37,6 +37,7 @@ public class FarmingLogPhotoService {
     private final JdbcTemplate jdbc;
     private final FarmingLogMediaAccessService access;
     private final Path storageDirectory;
+    private final CloudinaryStorageService cloudinaryStorageService;
 
     public FarmingLogPhotoService(
             JdbcTemplate jdbc,
@@ -44,7 +45,7 @@ public class FarmingLogPhotoService {
             @Value(
                     "${smat.media.storage-directory:"
                             + "./data/farming-log-photos}"
-            ) String storageDirectory
+            ) String storageDirectory, CloudinaryStorageService cloudinaryStorageService
     ) {
         this.jdbc = jdbc;
         this.access = access;
@@ -52,6 +53,7 @@ public class FarmingLogPhotoService {
                 Path.of(storageDirectory)
                         .toAbsolutePath()
                         .normalize();
+        this.cloudinaryStorageService = cloudinaryStorageService;
     }
 
     public SaveResult upload(
@@ -106,14 +108,18 @@ public class FarmingLogPhotoService {
                 );
             }
 
-            Files.createDirectories(storageDirectory);
-
             String extension = type.equals("image/png")
                     ? ".png"
                     : ".jpg";
 
-            String name =
-                    UUID.randomUUID() + extension;
+            if (cloudinaryStorageService.isConfigured()) {
+                var asset = cloudinaryStorageService.upload(bytes, clientPhotoId, sha256);
+                return savePhoto(logId, clientPhotoId, clientPhotoId + extension, type,
+                        bytes.length, sha256, asset.publicId(), asset.secureUrl());
+            }
+
+            Files.createDirectories(storageDirectory);
+            String name = UUID.randomUUID() + extension;
 
             Path target = storageDirectory
                     .resolve(name)
@@ -141,55 +147,14 @@ public class FarmingLogPhotoService {
 
                 moved = true;
 
-                String sql = """
-                    INSERT INTO farming_log_photos (
-                        farming_log_id,
-                        client_photo_id,
-                        file_name,
-                        content_type,
-                        file_size,
-                        sha256
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (client_photo_id)
-                    DO NOTHING
-                    RETURNING id
-                    """;
-
-                List<Long> inserted = jdbc.query(
-                        sql,
-                        (rs, index) ->
-                                rs.getLong("id"),
-                        logId,
-                        clientPhotoId,
-                        name,
-                        type,
-                        (long) bytes.length,
-                        sha256
-                );
-
-                PhotoResponse saved =
-                        findByClientPhotoId(clientPhotoId);
-
-                if (saved == null) {
-                    throw new IllegalStateException(
-                            "Photo record was not saved"
-                    );
-                }
-
-                verifySame(
-                        saved, logId, sha256
-                );
-
-                if (inserted.isEmpty()) {
+                var result = savePhoto(logId, clientPhotoId, name, type,
+                        bytes.length, sha256, null, null);
+                if (!result.created()) {
                     Files.deleteIfExists(target);
                     moved = false;
                 }
 
-                return new SaveResult(
-                        saved,
-                        !inserted.isEmpty()
-                );
+                return result;
             } catch (Exception error) {
                 if (moved) {
                     Files.deleteIfExists(target);
@@ -209,6 +174,31 @@ public class FarmingLogPhotoService {
                     ex
             );
         }
+    }
+
+    private SaveResult savePhoto(
+            Long logId, UUID clientPhotoId, String name, String type,
+            long size, String sha256, String cloudPublicId, String cloudUrl
+    ) {
+        List<Long> inserted = jdbc.query("""
+                INSERT INTO farming_log_photos (
+                    farming_log_id, client_photo_id, file_name, content_type,
+                    file_size, sha256, cloud_public_id, cloud_url
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (client_photo_id) DO NOTHING
+                RETURNING id
+                """,
+                (rs, index) -> rs.getLong("id"),
+                logId, clientPhotoId, name, type, size, sha256, cloudPublicId, cloudUrl
+        );
+
+        PhotoResponse saved = findByClientPhotoId(clientPhotoId);
+        if (saved == null) {
+            throw new IllegalStateException("Photo record was not saved");
+        }
+        verifySame(saved, logId, sha256);
+        return new SaveResult(saved, !inserted.isEmpty());
     }
 
     private String detectImageType(byte[] bytes) {

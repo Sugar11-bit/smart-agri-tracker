@@ -47,6 +47,9 @@ Sau khi tạo thành công, đặt `SMAT_BOOTSTRAP_ENABLED=false` và bỏ các 
 Khi Neon chưa có tổ chức và user, profile `prod` có thể tạo một Admin duy nhất. Trên Render, đặt `SMAT_BOOTSTRAP_USERNAME` (tên đăng nhập), `SMAT_BOOTSTRAP_PASSWORD` (mật khẩu riêng ít nhất 12 ký tự), `SMAT_BOOTSTRAP_ORGANIZATION_CODE` và `SMAT_BOOTSTRAP_ORGANIZATION_NAME`. Sau đó đổi `SMAT_BOOTSTRAP_ENABLED=true` và chờ deploy thành công. Kiểm tra tài khoản đăng nhập được; cuối cùng đổi flag về `false` và xóa biến mật khẩu bootstrap khỏi Render. Bootstrap bỏ qua database đã có tổ chức hoặc user; không sửa tài khoản đang tồn tại.
 
 Không gửi mật khẩu qua chat hoặc đưa vào Git. Không bật profile `dev` trên Render.
+### Đặt lại mật khẩu Admin đã tạo trên Render
+
+Chỉ dùng khi user ADMIN đã tồn tại và đang hoạt động. Đặt `SMAT_BOOTSTRAP_ENABLED=true`, `SMAT_BOOTSTRAP_RESET_ADMIN_PASSWORD=true`, `SMAT_BOOTSTRAP_USERNAME` đúng tên tài khoản và `SMAT_BOOTSTRAP_PASSWORD` thành mật khẩu mới (12–72 byte UTF-8). Lưu biến và chờ Render triển khai thành công. Sau khi đăng nhập được, đặt cả hai cờ về `false`, xóa biến mật khẩu bootstrap và lưu lại. Chế độ reset chỉ cập nhật tài khoản ADMIN đang hoạt động có đúng username; không tạo thêm tài khoản.
 ## API xác thực
 
 - `POST /api/v1/auth/login`: JSON gồm `username`, `password`; thành công trả Bearer token.
