@@ -4,15 +4,16 @@
   let organizationId = null;
   let organizations = [];
   let data = {};
+  let refreshVersion = 0;
   const base = '/api/v1/admin/catalog';
   const config = {
     farms: {title: 'Trang trại', fields: [['farmCode','Mã','text'],['farmName','Tên trang trại','text'],['addressText','Địa chỉ','text']], edit: ['farmName','addressText'], label: x => `${x.farm_code} · ${x.farm_name}`},
     plots: {title: 'Khu đất', fields: [['farmId','Trang trại','farms'],['plotCode','Mã','text'],['plotName','Tên khu đất','text'],['areaHectares','Diện tích (ha)','number']], edit: ['plotName','areaHectares'], label: x => `${x.plot_code} · ${x.plot_name} · ${x.area_hectares} ha`},
-    plantings: {title: 'Đợt trồng', fields: [['plotId','Khu đất','plots'],['cropTypeId','Loại cây','crops'],['varietyId','Giống (tùy chọn)','varieties'],['plantingCode','Mã','text'],['plantedAt','Ngày trồng','date']], edit: ['plantedAt'], label: x => `${x.planting_code} · ${x.status}`},
-    'production-cycles': {title: 'Kỳ sản xuất', fields: [['plantingId','Đợt trồng','plantings'],['cycleCode','Mã','text'],['cycleYear','Năm','number'],['startDate','Bắt đầu','date'],['endDate','Kết thúc (tùy chọn)','date']], edit: ['cycleYear','startDate','endDate'], label: x => `${x.cycle_code} · ${x.cycle_year ?? ''} · ${x.status}`}
+    plantings: {title: 'Đợt trồng', fields: [['plotId','Khu đất','plots'],['cropTypeId','Loại cây','crops'],['varietyId','Giống (tùy chọn)','varieties'],['plantingCode','Mã','text'],['plantedAt','Ngày trồng','date']], edit: ['plantedAt'], label: x => `${x.planting_code}`},
+    'production-cycles': {title: 'Kỳ sản xuất', fields: [['plantingId','Đợt trồng','plantings'],['cycleCode','Mã','text'],['cycleYear','Năm','number'],['startDate','Bắt đầu','date'],['endDate','Kết thúc (tùy chọn)','date']], edit: ['cycleYear','startDate','endDate'], label: x => `${x.cycle_code} · ${x.cycle_year ?? ''}`}
   };
   const message = text => { $('message').textContent = text; };
-  const query = () => `organizationId=${encodeURIComponent(organizationId)}`;
+  const query = (orgId = organizationId) => `organizationId=${encodeURIComponent(orgId)}`;
   async function request(url, options = {}) {
     const headers = {...(options.headers || {})};
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -48,23 +49,79 @@
     await refresh();
   }
   async function refresh() {
-    if (!organizationId) { message('Chưa có tổ chức để quản lý.'); return; }
-    const currentOrg = organizations.find(x => x.id === organizationId);
-    $('orgStatusBtn').textContent = currentOrg?.status === 'ACTIVE' ? 'Ngưng tổ chức' : 'Kích hoạt tổ chức';
-    document.querySelectorAll('#workspace > .card').forEach((card, index) => { card.hidden = index > 0 && currentOrg?.status !== 'ACTIVE'; });
-    if (currentOrg?.status !== 'ACTIVE') {
-      for (const kind of Object.keys(config)) { $(`${kind}Form`).replaceChildren(); $(`${kind}List`).replaceChildren(); }
-      $('cropsList').replaceChildren(); $('varietiesList').replaceChildren();
-      $('membersList').replaceChildren(); $('assignmentsList').replaceChildren();
-      message('Tổ chức đang tạm ngưng. Kích hoạt để quản lý dữ liệu.'); return;
+    const orgId = organizationId;
+    const version = ++refreshVersion;
+    const cards = [...document.querySelectorAll('#workspace > .card')].slice(1);
+    const currentOrg = organizations.find(org => org.id === orgId);
+    const active = currentOrg?.status === 'ACTIVE';
+
+    $('orgStatusBtn').textContent = active ? 'Ngưng tổ chức' : 'Kích hoạt tổ chức';
+    $('orgStatusBtn').disabled = !currentOrg;
+    $('orgEditBtn').disabled = !currentOrg;
+    for (const card of cards) card.hidden = true;
+
+    if (!active) {
+      data = {};
+      message(currentOrg ? 'Tổ chức đang tạm ngưng.' : 'Chưa có tổ chức để quản lý.');
+      return;
     }
-    data = {};
-    for (const kind of Object.keys(config)) data[kind] = await request(`${base}/${kind}?${query()}`);
-    data.crops = await request(`${base}/crop-types`);
-    data.varieties = await request(`${base}/crop-varieties`);
-    data.members = await request(`${base}/members?${query()}`);
-    for (const kind of Object.keys(config)) renderKind(kind);
-    renderCrops(); renderMembers(); await renderAssignments();
+
+    $('orgReadiness').textContent = 'Đang tải dữ liệu của tổ chức…';
+    try {
+      const scope = query(orgId);
+      const kinds = Object.keys(config);
+      const [items, crops, varieties, members] = await Promise.all([
+        Promise.all(kinds.map(kind => request(`${base}/${kind}?${scope}`))),
+        request(`${base}/crop-types`),
+        request(`${base}/crop-varieties`),
+        request(`${base}/members?${scope}`),
+      ]);
+      const next = Object.fromEntries(kinds.map((kind, index) => [kind, items[index]]));
+      const perPlot = await Promise.all(next.plots.map(async plot => [
+        plot.id,
+        await request(`/api/v1/admin/plot-assignments?${scope}&plotId=${plot.id}`),
+      ]));
+      if (version !== refreshVersion) return;
+      data = {...next, crops, varieties, members, assignments: new Map(perPlot)};
+      for (const kind of kinds) renderKind(kind);
+      renderCrops();
+      renderMembers();
+      renderAssignments();
+      renderReadiness();
+      for (const card of cards) card.hidden = false;
+    } catch (error) {
+      if (version !== refreshVersion) return;
+      $('orgReadiness').textContent = 'Không tải được dữ liệu của tổ chức. Hãy chọn lại tổ chức.';
+      throw error;
+    }
+  }
+
+  function renderReadiness() {
+    const host = $('orgReadiness');
+    host.replaceChildren();
+    const activePlots = data.plots.filter(plot => plot.status === 'ACTIVE');
+    if (!activePlots.length) {
+      host.textContent = 'Chưa có khu đất hoạt động để Farmer sử dụng.';
+      return;
+    }
+    for (const plot of activePlots) {
+      const plantings = data.plantings.filter(item => item.plot_id === plot.id && item.status === 'ACTIVE');
+      const activePlantingIds = new Set(plantings.map(item => item.id));
+      const activeCycles = data['production-cycles'].filter(
+        item => activePlantingIds.has(item.planting_id) && item.status === 'ACTIVE',
+      );
+      const hasFarmer = (data.assignments.get(plot.id) ?? []).some(assignment =>
+        !assignment.endedAt && Date.parse(assignment.assignedAt) <= Date.now() &&
+        data.members.some(member => member.membership_id === assignment.membershipId &&
+          member.role === 'FARMER' && member.is_active),
+      );
+      const missing = [
+        ...(!plantings.length ? ['bắt đầu đợt trồng'] : !activeCycles.length ? ['bắt đầu kỳ sản xuất'] : []),
+        ...(!hasFarmer ? ['phân công Farmer'] : []),
+      ];
+      const status = missing.length ? `Cần ${missing.join(', ')}` : 'Sẵn sàng cho Farmer';
+      host.append(row(`${plot.plot_name} · ${status}`));
+    }
   }
   function fieldNode([key, label, type]) {
     const wrapper = document.createElement('label'); wrapper.textContent = label;
@@ -73,8 +130,8 @@
       input = document.createElement('select');
       const items = data[type] || [];
       input.add(new Option('Chọn', ''));
-      for (const item of items.filter(x => !x.status || !['INACTIVE','CANCELLED'].includes(x.status))) {
-        const name = item.farm_name || item.plot_name || item.planting_code || item.crop_name || item.variety_name;
+      for (const item of items.filter(x => !x.status || x.status === 'ACTIVE')) {
+        const name = item.farm_name || item.plot_name || (item.planting_code && `${item.planting_code} · ${data.plots.find(plot => plot.id === item.plot_id)?.plot_name ?? ''}`) || item.crop_name || item.variety_name;
         input.add(new Option(name, String(item.id)));
       }
     } else {
@@ -98,6 +155,16 @@
     const form = document.createElement('form'); form.className = 'form';
     form.append(...cfg.fields.map(fieldNode));
     const submit = document.createElement('button'); submit.textContent = `Thêm ${cfg.title}`; form.append(submit);
+    const parentField = cfg.fields[0];
+    if (['farms', 'plots', 'plantings'].includes(parentField[2]) &&
+        !data[parentField[2]].some(item => item.status === 'ACTIVE')) {
+      submit.disabled = true;
+      const hint = document.createElement('p');
+      hint.textContent = kind === 'production-cycles'
+        ? 'Bắt đầu một đợt trồng trước khi thêm kỳ sản xuất.'
+        : `Cần có ${parentField[1].toLowerCase()} đang hoạt động.`;
+      host.append(hint);
+    }
     if (kind === 'plantings') {
       const crop = form.elements.namedItem('cropTypeId');
       const variety = form.elements.namedItem('varietyId');
@@ -128,18 +195,30 @@
       })];
       if ((kind === 'plantings' && ['PLANNED','ACTIVE'].includes(item.status)) ||
           (kind === 'production-cycles' && ['DRAFT','ACTIVE'].includes(item.status))) {
-        const label = ['PLANNED','DRAFT'].includes(item.status) ? 'Bắt đầu' : 'Hoàn tất';
-        actions.push(button(label, async () => {
+        const starting = ['PLANNED', 'DRAFT'].includes(item.status);
+        const label = starting ? `Bắt đầu ${cfg.title.toLowerCase()}` : 'Hoàn tất';
+        const startButton = button(label, async () => {
           await request(`${base}/${kind}/${item.id}/status?${query()}`, {method:'PATCH'});
-          await refresh(); message('Đã cập nhật trạng thái.');
-        }));
+          await refresh(); message(starting ? `Đã bắt đầu ${cfg.title.toLowerCase()}.` : 'Đã hoàn tất.');
+        });
+        if (starting && kind === 'production-cycles' &&
+            !data.plantings.some(planting => planting.id === item.planting_id && planting.status === 'ACTIVE')) {
+          startButton.disabled = true;
+          startButton.title = 'Bắt đầu đợt trồng của kỳ này trước.';
+        }
+        actions.push(startButton);
       }
       if (!['INACTIVE','CANCELLED'].includes(item.status)) actions.push(button('Ngưng', async () => {
         if (!confirm(`Ngưng sử dụng ${cfg.label(item)}? Dữ liệu lịch sử sẽ được giữ.`)) return;
         await request(`${base}/${kind}/${item.id}?${query()}`, {method:'DELETE'});
         message('Đã ngưng sử dụng.'); await refresh();
       }, true));
-      list.append(row(`${cfg.label(item)}${item.status ? ` · ${item.status}` : ''}`, actions));
+      const parentName = kind === 'plantings'
+        ? data.plots.find(plot => plot.id === item.plot_id)?.plot_name
+        : kind === 'production-cycles'
+          ? data.plantings.find(planting => planting.id === item.planting_id)?.planting_code
+          : null;
+      list.append(row([cfg.label(item), parentName, item.status].filter(Boolean).join(' · '), actions));
     }
     if (!data[kind].length) list.textContent = 'Chưa có dữ liệu.';
   }
@@ -184,10 +263,10 @@
     $('assignmentPlot').replaceChildren(new Option('Chọn khu đất',''));
     for (const p of data.plots.filter(x => x.status === 'ACTIVE')) $('assignmentPlot').add(new Option(p.plot_name,String(p.id)));
   }
-  async function renderAssignments() {
+  function renderAssignments() {
     const host = $('assignmentsList'); host.replaceChildren();
     for (const plot of data.plots) {
-      const assignments = await request(`/api/v1/admin/plot-assignments?${query()}&plotId=${plot.id}`);
+      const assignments = data.assignments.get(plot.id) ?? [];
       for (const a of assignments) {
         const person = data.members.find(x => x.membership_id === a.membershipId);
         const buttons = a.endedAt ? [] : [button('Kết thúc', async () => {
@@ -205,7 +284,7 @@
       await request('/api/v1/auth/me'); $('loginCard').hidden = true; await loadOrganizations(); message('Đã đăng nhập Admin.');
     } finally { form.elements.namedItem('password').value = ''; }
   }));
-  $('logoutBtn').addEventListener('click', () => {token = null; organizationId = null; data = {}; $('workspace').hidden = true; $('loginCard').hidden = false; message('Đã đăng xuất.');});
+  $('logoutBtn').addEventListener('click', () => {++refreshVersion; token = null; organizationId = null; data = {}; $('workspace').hidden = true; $('loginCard').hidden = false; message('Đã đăng xuất.');});
   $('orgSelect').addEventListener('change', report(async event => {organizationId = Number(event.target.value); await refresh();}));
   $('orgCreateBtn').addEventListener('click', report(async () => {
     const orgCode = prompt('Mã tổ chức mới'); if (orgCode === null) return;

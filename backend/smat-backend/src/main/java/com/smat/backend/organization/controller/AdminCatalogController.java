@@ -398,10 +398,10 @@ public class AdminCatalogController {
         };
         if (next.equals("ACTIVE")) {
             String parentSql = kind.equals("plantings")
-                    ? "SELECT COUNT(*) FROM plots WHERE id = ? AND status = 'ACTIVE'"
-                    : "SELECT COUNT(*) FROM plantings WHERE id = ? AND status = 'ACTIVE'";
+                    ? "SELECT COUNT(*) FROM plots WHERE id = ? AND organization_id = ? AND status = 'ACTIVE'"
+                    : "SELECT COUNT(*) FROM plantings WHERE id = ? AND organization_id = ? AND status = 'ACTIVE'";
             Object parentId = current.get(kind.equals("plantings") ? "plot_id" : "planting_id");
-            Integer active = jdbc.queryForObject(parentSql, Integer.class, parentId);
+            Integer active = jdbc.queryForObject(parentSql, Integer.class, parentId, organizationId);
             if (active == null || active == 0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Activate parent record first");
         }
@@ -410,7 +410,13 @@ public class AdminCatalogController {
             if (open != null && open > 0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Complete cycles first");
         }
-        jdbc.update("UPDATE " + table + " SET status = ? WHERE id = ? AND organization_id = ?", next, id, organizationId);
+        int updated = jdbc.update(
+                "UPDATE " + table + " SET status = ? WHERE id = ? AND organization_id = ? AND status = ?",
+                next, id, organizationId, status
+        );
+        if (updated != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Record status changed. Reload data.");
+        }
         return row(table, organizationId, id);
     }
 
