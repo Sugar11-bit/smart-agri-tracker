@@ -6,16 +6,12 @@ class MediaSyncResult {
   final int locationsSynced;
   final int failed;
   final bool loginRequired;
-  final bool retryNeeded;
-  final String? photoError;
 
   const MediaSyncResult({
     required this.photosSynced,
     required this.locationsSynced,
     required this.failed,
     required this.loginRequired,
-    this.retryNeeded = false,
-    this.photoError,
   });
 }
 
@@ -30,7 +26,6 @@ class FarmingLogMediaSyncService {
   Future<MediaSyncResult> sync({
     required int userId,
     required String token,
-    String? onlyPhotoId,
   }) async {
     if (_running) {
       throw StateError('Media Sync đang chạy');
@@ -38,11 +33,9 @@ class FarmingLogMediaSyncService {
 
     _running = true;
 
-    String? photoError;
     var photosSynced = 0;
     var locationsSynced = 0;
     var failed = 0;
-    var retryNeeded = false;
     var loginRequired = false;
 
     try {
@@ -53,7 +46,6 @@ class FarmingLogMediaSyncService {
 
       for (final photo in photos) {
         final photoId = photo['local_photo_id'] as String;
-        if (onlyPhotoId != null && onlyPhotoId != photoId) continue;
         final path = photo['local_path'] as String;
         final serverLogId = photo['server_id'] as int;
 
@@ -88,7 +80,6 @@ class FarmingLogMediaSyncService {
 
           photosSynced++;
         } on MediaSyncException catch (error) {
-          photoError ??= error.message;
           if (error.kind == MediaErrorKind.temporary ||
               error.kind == MediaErrorKind.authentication) {
             await local.setPhotoStatus(
@@ -103,15 +94,9 @@ class FarmingLogMediaSyncService {
               loginRequired = true;
             }
 
-            if (!loginRequired) {
-              retryNeeded = true;
-              break; // GPS can still sync when photo storage is unavailable.
-            }
-
             // Mạng/server lỗi thì không tiếp tục
             // gửi hàng loạt trong cùng lượt.
             return MediaSyncResult(
-              photoError: photoError,
               photosSynced: photosSynced,
               locationsSynced: locationsSynced,
               failed: failed,
@@ -132,9 +117,7 @@ class FarmingLogMediaSyncService {
       }
 
       // PHẦN 2: Đồng bộ GPS.
-      final locations = onlyPhotoId == null
-          ? await local.pendingLocations(userId)
-          : const <Map<String, Object?>>[];
+      final locations = await local.pendingLocations(userId);
 
       for (final location in locations) {
         final localId = location['farming_log_local_id'] as String;
@@ -188,8 +171,6 @@ class FarmingLogMediaSyncService {
             }
 
             return MediaSyncResult(
-              photoError: photoError,
-              retryNeeded: true,
               photosSynced: photosSynced,
               locationsSynced: locationsSynced,
               failed: failed,
@@ -210,8 +191,6 @@ class FarmingLogMediaSyncService {
       }
 
       return MediaSyncResult(
-        photoError: photoError,
-        retryNeeded: retryNeeded,
         photosSynced: photosSynced,
         locationsSynced: locationsSynced,
         failed: failed,

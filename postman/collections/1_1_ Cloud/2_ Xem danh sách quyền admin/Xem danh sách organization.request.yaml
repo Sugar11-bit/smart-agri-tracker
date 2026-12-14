@@ -1,9 +1,0 @@
-$kind: http-request
-description: ""
-url: "{{base_url}}/api/v1/admin/catalog/organizations"
-method: GET
-auth:
-  type: bearer
-  credentials:
-    token: eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzbWF0LWJhY2tlbmQiLCJzdWIiOiIxIiwiZXhwIjoxNzk3MDAzNzMzLCJpYXQiOjE3OTY5OTY1MzMsInVzZXJuYW1lIjoiYWRtaW4ifQ.m5BPY5FlM8-NXBeTdobPLA72JehqjrFpEf3G9EHHJSc
-order: 1000

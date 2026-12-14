@@ -1,4 +1,3 @@
-import '../../../core/network/network_message.dart';
 
 import 'package:flutter/material.dart';
 
@@ -118,7 +117,7 @@ class _HarvestEventListScreenState
             return Center(
               child: Text(
                 'Không tải được dữ liệu: '
-                '${networkMessage(snapshot.error)}',
+                '${snapshot.error}',
               ),
             );
           }

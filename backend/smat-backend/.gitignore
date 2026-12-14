@@ -35,8 +35,3 @@ build/
 # Private workstation runtime configuration
 /.smat/
 
-
-# Local provider credentials
-/.env
-/.env.*
-!/.env.example

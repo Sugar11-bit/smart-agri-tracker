@@ -6,7 +6,6 @@ public record PublishRequest(
 
         @NotNull
         @PositiveOrZero
-        Long version,
-        Boolean includeApprovedPhotos
+        Long version
 
 ) {}

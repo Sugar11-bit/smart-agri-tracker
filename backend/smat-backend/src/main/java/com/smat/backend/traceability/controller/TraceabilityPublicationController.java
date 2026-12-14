@@ -49,8 +49,7 @@ public class TraceabilityPublicationController {
         var result = service.publish(
                 jwt,
                 batchId,
-                request.version(),
-                Boolean.TRUE.equals(request.includeApprovedPhotos())
+                request.version()
         );
 
         return ResponseEntity

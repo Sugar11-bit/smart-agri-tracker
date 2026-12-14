@@ -313,7 +313,7 @@ class PlotCache {
 
   Future<Database> get database async => _db ??= await openDatabase(
     p.join(await getDatabasesPath(), 'smat_farmer_v1.db'),
-    version: 10,
+    version: 9,
     onConfigure: (db) async {
       await db.execute('PRAGMA foreign_keys = ON');
     },
@@ -385,14 +385,6 @@ class PlotCache {
         await _createPesticideApplications(db);
       }
 
-      if (oldVersion < 10) {
-        await db.update(
-          'farming_log_photos',
-          {'sync_status': 'PENDING', 'last_error': null},
-          where: "sync_status = 'FAILED' AND last_error = ?",
-          whereArgs: ['Backend từ chối dữ liệu: HTTP 413'],
-        );
-      }
       if (oldVersion >= 3 && oldVersion < 9) {
         await db.execute('ALTER TABLE cached_plantings ADD COLUMN crop_name TEXT');
       }

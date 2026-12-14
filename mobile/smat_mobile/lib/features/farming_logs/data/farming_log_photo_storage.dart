@@ -35,18 +35,15 @@ class FarmingLogPhotoStorage {
       '.jpg',
       '.jpeg',
       '.png',
-
+      '.heic',
+      '.heif',
+      '.webp',
     };
 
     if (!allowed.contains(extension)) {
       throw const FileSystemException(
-        'Vui lòng chọn ảnh JPEG hoặc PNG',
+        'Định dạng ảnh chưa được hỗ trợ',
       );
-    }
-
-    final length = await source.length();
-    if (length == 0 || length > 5 * 1024 * 1024) {
-      throw const FileSystemException('Ảnh phải có dữ liệu và tối đa 5 MB');
     }
 
     final filename = '${_uuid.v4()}$extension';

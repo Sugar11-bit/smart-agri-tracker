@@ -1,4 +1,3 @@
-import '../../../core/network/network_message.dart';
 import 'package:flutter/material.dart';
 
 import '../../qc/models/qc_inspection_model.dart';
@@ -152,7 +151,7 @@ class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(networkMessage(error))));
+          .showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
@@ -185,7 +184,7 @@ class _HarvestBatchDetailScreenState extends State<HarvestBatchDetailScreen> {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text(networkMessage(snapshot.error)));
+            return Center(child: Text('${snapshot.error}'));
           }
 
           final batch = snapshot.data!;

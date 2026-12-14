@@ -1,5 +1,3 @@
-import '../../../core/network/network_message.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -82,7 +80,7 @@ class _PublicationScreenState extends State<PublicationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = networkMessage(error);
+        _error = error.toString();
       });
     } finally {
       if (mounted) {
@@ -96,37 +94,30 @@ class _PublicationScreenState extends State<PublicationScreen> {
   Future<void> _publish() async {
     if (_busy || !widget.isQc) return;
 
-    bool includeApprovedPhotos = false;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, updateDialog) => AlertDialog(
-          title: const Text('Công bố hồ sơ?'),
 
-          content: CheckboxListTile(
-            value: includeApprovedPhotos,
-            onChanged: (value) =>
-                updateDialog(() => includeApprovedPhotos = value == true),
-            title: const Text('Công khai tất cả ảnh minh chứng đã duyệt'),
-            subtitle: const Text(
-              'Người có mã QR sẽ xem được ảnh trong hồ sơ kiểm định này.',
-            ),
+      builder: (context) => AlertDialog(
+        title: const Text('Công bố hồ sơ?'),
+
+        content: const Text(
+          'Hồ sơ được phép công khai sẽ '
+          'được phát hành cùng mã QR.',
+        ),
+
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+
+            child: const Text('Hủy'),
           ),
 
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
 
-              child: const Text('Hủy'),
-            ),
-
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-
-              child: const Text('Công bố'),
-            ),
-          ],
-        ),
+            child: const Text('Công bố'),
+          ),
+        ],
       ),
     );
 
@@ -144,7 +135,6 @@ class _PublicationScreenState extends State<PublicationScreen> {
         batchId: widget.batchId,
 
         version: widget.batchVersion,
-        includeApprovedPhotos: includeApprovedPhotos,
       );
 
       if (!mounted) return;
@@ -156,7 +146,7 @@ class _PublicationScreenState extends State<PublicationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = networkMessage(error);
+        _error = error.toString();
       });
     } finally {
       if (mounted) {
@@ -239,7 +229,7 @@ class _PublicationScreenState extends State<PublicationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = networkMessage(error);
+        _error = error.toString();
       });
     } finally {
       if (mounted) {

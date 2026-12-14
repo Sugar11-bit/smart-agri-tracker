@@ -21,8 +21,6 @@ spring:
     enabled: true
 
 smat:
-  media:
-    require-cloudinary: true
 
   traceability:
     public-base-url: ${SMAT_PUBLIC_BASE_URL}

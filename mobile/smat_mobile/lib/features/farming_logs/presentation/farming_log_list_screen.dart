@@ -56,7 +56,6 @@ class _FarmingLogListScreenState extends State<FarmingLogListScreen> {
   late final FarmingLogMediaSyncService mediaSyncService;
 
   bool syncing = false;
-  bool _openingLog = false;
 
   //
 
@@ -97,14 +96,11 @@ class _FarmingLogListScreenState extends State<FarmingLogListScreen> {
       final message = mediaResult.loginRequired
           ? 'Phiên đăng nhập hết hạn. '
                 'Vui lòng đăng nhập lại.'
-          : mediaResult.photoError != null
-          ? 'Ảnh chưa gửi được: ${mediaResult.photoError}. Xem ảnh trong chi tiết nhật ký.'
           : 'Đồng bộ: '
                 '${logResult.synced} nhật ký, '
                 '${mediaResult.photosSynced} ảnh, '
                 '${mediaResult.locationsSynced} GPS. '
-                '${logResult.failed} nhật ký lỗi, ${mediaResult.failed} ảnh/GPS lỗi.'
-                '${mediaResult.retryNeeded || logResult.pending > 0 ? ' Còn dữ liệu trên máy. Hãy thử đồng bộ lại.' : ''}';
+                '${mediaResult.failed} media lỗi.';
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -156,28 +152,22 @@ class _FarmingLogListScreenState extends State<FarmingLogListScreen> {
   }
 
   Future<void> openForm() async {
-    if (_openingLog) return;
-    setState(() => _openingLog = true);
-    try {
-      final saved = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => FarmingLogSelectionScreen(
-            session: widget.session,
-            plot: widget.plot,
-            catalogRepository: widget.catalogRepository,
-            logRepository: widget.repository,
-            harvestBatchRepository: widget.harvestBatchRepository,
-            harvestEventRepository: widget.harvestEventRepository,
-          ),
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FarmingLogSelectionScreen(
+          session: widget.session,
+          plot: widget.plot,
+          catalogRepository: widget.catalogRepository,
+          logRepository: widget.repository,
+          harvestBatchRepository: widget.harvestBatchRepository,
+          harvestEventRepository: widget.harvestEventRepository,
         ),
-      );
+      ),
+    );
 
-      if (saved == true && mounted) {
-        setState(refreshLogs);
-      }
-    } finally {
-      if (mounted) setState(() => _openingLog = false);
+    if (saved == true && mounted) {
+      setState(refreshLogs);
     }
   }
 
@@ -268,7 +258,7 @@ class _FarmingLogListScreenState extends State<FarmingLogListScreen> {
       ),
 
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openingLog ? null : openForm,
+        onPressed: openForm,
         icon: const Icon(Icons.add),
         label: const Text('Ghi nhật ký'),
       ),
@@ -320,18 +310,6 @@ class _FarmingLogListScreenState extends State<FarmingLogListScreen> {
                         builder: (_) => FarmingLogDetailScreen(
                           userId: widget.session.userId,
                           localId: log.localId,
-                          sendPhoto: (photoId) async {
-                            if (syncing) return 'Đang đồng bộ. Vui lòng chờ.';
-                            final token = await widget.readAccessToken();
-                            if (token == null || token.isEmpty) return 'Hãy đăng nhập lại.';
-                            final result = await mediaSyncService.sync(
-                              userId: widget.session.userId,
-                              token: token,
-                              onlyPhotoId: photoId,
-                            );
-                            if (result.photosSynced == 1) return 'Máy chủ đã xác nhận ảnh.';
-                            return result.photoError ?? 'Hãy kiểm tra trạng thái nhật ký và đồng bộ nhật ký trước.';
-                          },
                           repository: FarmingLogDetailRepository(widget.cache),
                         ),
                       ),

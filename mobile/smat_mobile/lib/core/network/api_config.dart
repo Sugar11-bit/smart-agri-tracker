@@ -1,8 +1,8 @@
-/// Uses the deployed backend by default. run-local.ps1 overrides API_BASE_URL for adb reverse.
+/// Local Android development uses adb reverse tcp:8080 tcp:8080.
 class ApiConfig {
   static const baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://smart-backend-bctx.onrender.com',
+    defaultValue: 'http://127.0.0.1:8080',
   );
   static const requestTimeout = Duration(seconds: 12);
 

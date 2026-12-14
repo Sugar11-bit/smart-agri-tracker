@@ -109,15 +109,11 @@ class FarmingLogMediaRemoteRepository {
     request.files.add(await http.MultipartFile.fromPath('file', localPath));
 
     late final http.StreamedResponse response;
-    late final String body;
 
     try {
       response = await client
           .send(request)
           .timeout(const Duration(seconds: 45));
-      body = await response.stream.bytesToString().timeout(
-        const Duration(seconds: 45),
-      );
     } on TimeoutException {
       throw const MediaSyncException(
         MediaErrorKind.temporary,
@@ -134,6 +130,14 @@ class FarmingLogMediaRemoteRepository {
         'Không kết nối được Backend',
       );
     }
+
+    final body = await response.stream.bytesToString().timeout(
+      const Duration(seconds: 45),
+      onTimeout: () => throw const MediaSyncException(
+        MediaErrorKind.temporary,
+        'Không nhận đủ response upload ảnh',
+      ),
+    );
 
     _checkStatus(response.statusCode);
 

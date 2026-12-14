@@ -238,26 +238,6 @@ public class FarmingLogReadService {
         return loadPhoto(logId, photoId);
     }
 
-    public PhotoFile readPublishedPhoto(UUID token, long photoId) {
-        List<Long> logIds = jdbc.queryForList("""
-                SELECT photo.farming_log_id
-                FROM qr_codes qr
-                JOIN harvest_batches b ON b.id = qr.harvest_batch_id
-                JOIN LATERAL (
-                    SELECT status, public_snapshot FROM traceability_publications
-                    WHERE harvest_batch_id = b.id
-                    ORDER BY publication_version DESC LIMIT 1
-                ) pub ON pub.status = 'PUBLISHED'
-                JOIN farming_log_photos photo ON photo.id = ?
-                WHERE qr.public_token = ? AND b.status = 'PUBLISHED'
-                  AND pub.public_snapshot @> jsonb_build_object(
-                    'includeApprovedPhotos', true, 'timeline', jsonb_build_array(
-                        jsonb_build_object('photos', jsonb_build_array(jsonb_build_object('id', photo.id)))))
-                """, Long.class, photoId, token);
-        if (logIds.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return loadPhoto(logIds.get(0), photoId);
-    }
-
     private PhotoFile loadPhoto(Long logId, Long photoId) {
         String sql = """
             SELECT

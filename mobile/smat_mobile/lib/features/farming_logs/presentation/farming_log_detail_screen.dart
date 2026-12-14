@@ -7,14 +7,12 @@ import '../data/farming_log_detail_repository.dart';
 class FarmingLogDetailScreen extends StatefulWidget {
   final int userId;
   final String localId;
-  final Future<String> Function(String photoId) sendPhoto;
   final FarmingLogDetailRepository repository;
 
   const FarmingLogDetailScreen({
     super.key,
     required this.userId,
     required this.localId,
-    required this.sendPhoto,
     required this.repository,
   });
 
@@ -36,33 +34,6 @@ class _FarmingLogDetailScreenState extends State<FarmingLogDetailScreen> {
       userId: widget.userId,
       localId: widget.localId,
     );
-  }
-
-  bool _sendingPhoto = false;
-
-  Future<void> _sendPhoto(String photoId) async {
-    if (_sendingPhoto) return;
-    setState(() => _sendingPhoto = true);
-    try {
-      final message = await widget.sendPhoto(photoId);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Chưa xác nhận được ảnh. Hãy thử lại.')),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _sendingPhoto = false;
-          _detailFuture = _loadDetail();
-        });
-      }
-    }
   }
 
   void _refresh() {
@@ -216,14 +187,6 @@ class _FarmingLogDetailScreenState extends State<FarmingLogDetailScreen> {
             child: _statusChip(photo['sync_status']),
           ),
 
-          if (photo['sync_status'] == 'PENDING')
-            TextButton.icon(
-              onPressed: _sendingPhoto
-                  ? null
-                  : () => _sendPhoto(photo['local_photo_id'] as String),
-              icon: const Icon(Icons.cloud_upload),
-              label: const Text('Gửi ảnh này'),
-            ),
           if (photo['last_error'] != null)
             Padding(
               padding: const EdgeInsets.all(8),

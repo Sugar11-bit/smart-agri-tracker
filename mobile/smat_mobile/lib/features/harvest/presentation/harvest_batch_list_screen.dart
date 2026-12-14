@@ -1,4 +1,3 @@
-import '../../../core/network/network_message.dart';
 import 'package:flutter/material.dart';
 
 import '../data/harvest_batch_repository.dart';
@@ -116,7 +115,7 @@ class _HarvestBatchListScreenState extends State<HarvestBatchListScreen> {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text(networkMessage(snapshot.error)));
+            return Center(child: Text('${snapshot.error}'));
           }
 
           final batches = snapshot.data ?? [];
