@@ -93,3 +93,11 @@ truyền sang terminal khác. Không dùng -DskipTests để che lỗi build.
 - `Bootstrap username already exists`: tắt bootstrap và kiểm tra tài khoản hiện có.
 
 Không sửa Flyway V1 đã áp dụng, không dùng `clean` của Flyway và không xóa dữ liệu để xử lý lỗi khởi động.
+
+## Ảnh nhật ký trên Render
+
+Trong mục **Environment** của web service backend, đặt `SPRING_PROFILES_ACTIVE=prod`. Khai báo `CLOUDINARY_URL` bằng giá trị đầy đủ do Cloudinary cung cấp, theo mẫu `cloudinary://<api_key>:<api_secret>@<cloud_name>`. Ô Key trên Render là `CLOUDINARY_URL`, ô Value bắt đầu bằng `cloudinary://`. Dùng secret đầy đủ của cùng product environment. Ứng dụng cũng hỗ trợ bộ ba `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Dùng một cách cấu hình để tránh xung đột. File .env trên máy lập trình không cấp biến môi trường cho container Render.
+
+Sau khi đưa bản sửa vào nhánh mà Render theo dõi, triển khai đúng commit với **Save, rebuild, and deploy**. Kiểm tra Flyway đã áp dụng V12 trên đúng DB của service. Dùng một nhật ký thử có quyền ghi, gửi ảnh JPEG/PNG tối đa 5 MiB. Lần đầu API trả 201 cùng ID ảnh, lần gửi lại cùng clientPhotoId và nội dung trả 200 cùng ID. Đọc lại ảnh qua ứng dụng để kiểm tra cả file ở Cloudinary và bản ghi ở PostgreSQL. Nếu lỗi, đối chiếu thời điểm POST /photos với log backend để phân biệt lỗi kho ảnh với lỗi ghi DB. Tránh ghi token, dữ liệu ảnh hoặc giá trị credential vào log.
+
+Khi thay credential từng được chia sẻ, cấp cặp mới, cập nhật backend, xác minh upload và đọc ảnh rồi vô hiệu cặp cũ trong Cloudinary.

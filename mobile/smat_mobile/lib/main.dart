@@ -52,6 +52,7 @@ class _FarmerHomeState extends State<FarmerHome> with WidgetsBindingObserver {
   PlotsResult? result;
   String? error;
   bool busy = true;
+  Session? _refreshingPlotsFor;
   Timer? timer;
   @override
   void initState() {
@@ -141,35 +142,57 @@ class _FarmerHomeState extends State<FarmerHome> with WidgetsBindingObserver {
 
   Future<void> refresh() async {
     final current = session;
-    if (current == null) return;
-    if (mounted) {
-      setState(() {
-        busy = true;
-        error = null;
-      });
+    if (!mounted || current == null || identical(_refreshingPlotsFor, current)) {
+      return;
     }
+
+    _refreshingPlotsFor = current;
+    final blocksStartup = result == null;
+    setState(() {
+      if (blocksStartup) busy = true;
+      error = null;
+    });
+
     try {
       final next = await PlotsRepository(api, cache).load(current);
-      if (mounted) setState(() => result = next);
+      if (mounted && identical(session, current)) {
+        setState(() => result = next);
+      }
     } on ApiFailure catch (e) {
-      result = null;
+      if (!mounted || !identical(session, current)) return;
+
       if (e.status == 401 || e.status == 403) {
-        result = null;
-        session = null;
+        setState(() {
+          busy = true;
+          result = null;
+          session = null;
+          error =
+              'Phiên hết hạn hoặc quyền truy cập thay đổi. Hãy đăng nhập lại.';
+        });
         try {
           await storage.clear();
         } catch (_) {
-          error = 'Không thể xóa phiên đã hết hạn.';
+          if (mounted) {
+            setState(() => error = 'Không thể xóa phiên đã hết hạn.');
+          }
+        } finally {
+          if (mounted) setState(() => busy = false);
         }
-        error =
-            'Phiên hết hạn hoặc quyền truy cập thay đổi. Hãy đăng nhập lại.';
       } else {
-        error = 'Backend báo lỗi (${e.status}). Hãy thử lại.';
+        setState(
+          () => error = 'Không thể cập nhật khu đất (HTTP ${e.status}).',
+        );
       }
     } catch (_) {
-      error = 'Không thể đọc hoặc cập nhật dữ liệu khu đất.';
+      if (mounted && identical(session, current)) {
+        setState(() => error = 'Không thể đọc hoặc cập nhật dữ liệu khu đất.');
+      }
+    } finally {
+      if (identical(_refreshingPlotsFor, current)) _refreshingPlotsFor = null;
+      if (blocksStartup && mounted && identical(session, current)) {
+        setState(() => busy = false);
+      }
     }
-    if (mounted) setState(() => busy = false);
   }
 
   Future<void> prepareOfflineCatalog() async {

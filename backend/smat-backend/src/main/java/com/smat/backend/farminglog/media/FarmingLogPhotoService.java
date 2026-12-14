@@ -1,7 +1,10 @@
 
 package com.smat.backend.farminglog.media;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -11,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.*;
+import java.sql.SQLException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -19,6 +23,8 @@ import java.util.UUID;
 
 @Service
 public class FarmingLogPhotoService {
+
+    private static final Logger log = LoggerFactory.getLogger(FarmingLogPhotoService.class);
 
     public record PhotoResponse(
             Long id,
@@ -164,7 +170,11 @@ public class FarmingLogPhotoService {
                 Files.deleteIfExists(temp);
             }
 
-        } catch (ResponseStatusException ex) {
+        } catch (DataAccessException ex) {
+            var cause = ex.getMostSpecificCause();
+            log.warn("Photo metadata access failed: photo={}, SQL state={}, error={}", clientPhotoId,
+                    cause instanceof SQLException sql ? sql.getSQLState() : "unknown",
+                    ex.getClass().getSimpleName());
             throw ex;
         } catch (IOException |
                  NoSuchAlgorithmException ex) {

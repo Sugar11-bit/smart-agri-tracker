@@ -1,3 +1,4 @@
+import '../../../core/network/network_message.dart';
 import 'package:flutter/material.dart';
 
 import '../data/qc_inspection_repository.dart';
@@ -105,7 +106,7 @@ class _QcFarmingLogListScreenState extends State<QcFarmingLogListScreen> {
             return Center(
               child: Text(
                 'Không tải được nhật ký: '
-                '${snapshot.error}',
+                '${networkMessage(snapshot.error)}',
               ),
             );
           }

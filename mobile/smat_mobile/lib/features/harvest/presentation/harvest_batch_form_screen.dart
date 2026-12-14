@@ -1,3 +1,4 @@
+import '../../../core/network/network_message.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -89,7 +90,7 @@ class _HarvestBatchFormScreenState extends State<HarvestBatchFormScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
+        _error = networkMessage(error);
         _loading = false;
       });
     }
@@ -184,7 +185,7 @@ class _HarvestBatchFormScreenState extends State<HarvestBatchFormScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Chưa xác nhận lưu: $error')));
+          .showSnackBar(SnackBar(content: Text('Chưa xác nhận lưu: ${networkMessage(error)}')));
     } finally {
       if (mounted) {
         setState(() {

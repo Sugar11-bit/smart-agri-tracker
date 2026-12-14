@@ -1,3 +1,4 @@
+import '../../../core/network/network_message.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_config.dart';
@@ -253,7 +254,7 @@ class _QcFarmingLogDetailScreenState extends State<QcFarmingLogDetailScreen> {
             return Center(
               child: Text(
                 'Không tải được hồ sơ: '
-                '${snapshot.error}',
+                '${networkMessage(snapshot.error)}',
               ),
             );
           }

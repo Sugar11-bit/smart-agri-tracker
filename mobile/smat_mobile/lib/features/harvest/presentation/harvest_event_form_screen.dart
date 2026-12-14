@@ -1,3 +1,4 @@
+import '../../../core/network/network_message.dart';
                          
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -139,7 +140,7 @@ class _HarvestEventFormScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Chưa xác nhận lưu: $error',
+            'Chưa xác nhận lưu: ${networkMessage(error)}',
           ),
         ),
       );

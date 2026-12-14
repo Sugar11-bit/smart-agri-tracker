@@ -67,13 +67,17 @@ class PublicationRepository {
     required int batchId,
 
     required int version,
+    bool includeApprovedPhotos = false,
   }) {
     return _request(
       token: token,
 
       path: '/api/v1/qc/harvest-batches/$batchId/publish',
 
-      payload: {'version': version},
+      payload: {
+        'version': version,
+        'includeApprovedPhotos': includeApprovedPhotos,
+      },
     );
   }
 

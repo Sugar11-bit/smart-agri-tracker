@@ -66,7 +66,7 @@ class MyPlotsScreen extends StatelessWidget {
           result == null
               ? 'Chưa xác định kết nối'
               : result!.online
-              ? 'Online • Đã đồng bộ Backend'
+              ? 'Online • Đã cập nhật danh sách khu đất'
               : 'Offline • Dữ liệu đã lưu trên máy',
         ),
       ),

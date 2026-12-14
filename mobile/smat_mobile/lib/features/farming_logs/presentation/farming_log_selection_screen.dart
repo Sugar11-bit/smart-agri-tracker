@@ -1,3 +1,4 @@
+import '../../../core/network/network_message.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/security/token_storage.dart';
@@ -43,6 +44,7 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
   bool loadingPlantings = false;
   bool loadingCycles = false;
   bool preparingOfflineData = false;
+  bool _openingLog = false;
 
   String? errorMessage;
 
@@ -98,7 +100,7 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
       if (!mounted) return;
 
       setState(() {
-        errorMessage = 'Chuẩn bị dữ liệu chưa hoàn tất: $error';
+        errorMessage = 'Chuẩn bị dữ liệu chưa hoàn tất: ${networkMessage(error)}';
       });
     } finally {
       if (mounted) {
@@ -142,7 +144,7 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
       if (!mounted) return;
 
       setState(() {
-        errorMessage = 'Không tải được cây trồng: $error';
+        errorMessage = 'Không tải được cây trồng: ${networkMessage(error)}';
       });
     } finally {
       if (mounted) {
@@ -184,7 +186,7 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
       }
 
       setState(() {
-        errorMessage = 'Không tải được kỳ sản xuất: $error';
+        errorMessage = 'Không tải được kỳ sản xuất: ${networkMessage(error)}';
       });
     } finally {
       if (mounted && requestVersion == cycleRequestVersion) {
@@ -242,23 +244,29 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
     final cropLabel = _cropLabel(planting);
     final cycleLabel = _cycleLabel(cycle);
 
-    final saved = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => FarmingLogFormScreen(
-          session: widget.session,
-          plot: widget.plot,
-          repository: widget.logRepository,
-          plantingId: planting['id'] as int,
-          productionCycleId: cycle['id'] as int,
-          cropLabel: cropLabel,
-          cycleLabel: cycleLabel,
+    if (_openingLog) return;
+    setState(() => _openingLog = true);
+    try {
+      final saved = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FarmingLogFormScreen(
+            session: widget.session,
+            plot: widget.plot,
+            repository: widget.logRepository,
+            plantingId: planting['id'] as int,
+            productionCycleId: cycle['id'] as int,
+            cropLabel: cropLabel,
+            cycleLabel: cycleLabel,
+          ),
         ),
-      ),
-    );
+      );
 
-    if (saved == true && mounted) {
-      Navigator.pop(context, true);
+      if (saved == true && mounted) {
+        Navigator.pop(context, true);
+      }
+    } finally {
+      if (mounted) setState(() => _openingLog = false);
     }
   }
 
@@ -295,6 +303,7 @@ class _FarmingLogSelectionScreenState extends State<FarmingLogSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final canOpenCycle =
+        !_openingLog &&
         !loadingPlantings &&
         !loadingCycles &&
         !preparingOfflineData &&
