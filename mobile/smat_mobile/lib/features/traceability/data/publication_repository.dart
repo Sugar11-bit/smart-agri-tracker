@@ -6,6 +6,10 @@ import '../../../core/network/api_config.dart';
 
 import '../models/publication_model.dart';
 
+class PublicationNotFound implements Exception {
+  const PublicationNotFound();
+}
+
 class PublicationRepository {
   final http.Client client;
 
@@ -43,7 +47,7 @@ class PublicationRepository {
           throw Exception('Bạn không có quyền');
 
         case 404:
-          throw Exception('Chưa có hồ sơ công bố');
+          throw const PublicationNotFound();
 
         case 409:
           throw Exception(
@@ -67,13 +71,17 @@ class PublicationRepository {
     required int batchId,
 
     required int version,
+    bool includeApprovedPhotos = false,
   }) {
     return _request(
       token: token,
 
       path: '/api/v1/qc/harvest-batches/$batchId/publish',
 
-      payload: {'version': version},
+      payload: {
+        'version': version,
+        'includeApprovedPhotos': includeApprovedPhotos,
+      },
     );
   }
 

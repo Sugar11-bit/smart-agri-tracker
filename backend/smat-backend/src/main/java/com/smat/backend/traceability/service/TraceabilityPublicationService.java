@@ -255,8 +255,8 @@ public class TraceabilityPublicationService {
         return a.equals(b);
     }
 
-    private String createPublicSnapshot(
-            JsonNode approvedSnapshot
+    String createPublicSnapshot(
+            JsonNode approvedSnapshot, boolean includeApprovedPhotos
     ) {
 
         JsonNode review =
@@ -268,6 +268,7 @@ public class TraceabilityPublicationService {
                 mapper.createObjectNode();
 
         result.put("schemaVersion", 1);
+        result.put("includeApprovedPhotos", includeApprovedPhotos);
 
         result.set(
                 "batchCode",
@@ -321,6 +322,20 @@ public class TraceabilityPublicationService {
                     "activityType",
                     log.path("activity_type")
             );
+            if (includeApprovedPhotos) {
+                var photos = log.path("photos");
+                // JDBC supplies the inspection photo aggregate as JSON text.
+                if (photos.isString()) photos = parse(photos.asString());
+                if (!photos.isArray()) throw conflict("Approved photo list is incomplete");
+                var publicPhotos = item.putArray("photos");
+                for (var photo : photos) {
+                    var id = photo.path("id");
+                    if (!id.isIntegralNumber() || !id.canConvertToLong() || id.asLong() <= 0) {
+                        throw conflict("Approved photo identifier is invalid");
+                    }
+                    publicPhotos.addObject().put("id", id.asLong());
+                }
+            }
         }
 
         result.put(
@@ -367,7 +382,8 @@ public class TraceabilityPublicationService {
 
             Long batchId,
 
-            Long version
+            Long version,
+            boolean includeApprovedPhotos
 
     ) {
 
@@ -396,6 +412,9 @@ public class TraceabilityPublicationService {
             )
                     || batch.version() == version + 1) {
 
+                if (parse(active.snapshot()).path("includeApprovedPhotos").asBoolean(false) != includeApprovedPhotos) {
+                    throw conflict("Publication already exists with different photo visibility");
+                }
                 return new PublishResult(
 
                         toResponse(
@@ -454,7 +473,7 @@ public class TraceabilityPublicationService {
 
         String publicSnapshot =
                 createPublicSnapshot(
-                        approvedSnapshot
+                        approvedSnapshot, includeApprovedPhotos
                 );
 
         int publicationVersion =

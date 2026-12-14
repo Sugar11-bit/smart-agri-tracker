@@ -1,3 +1,5 @@
+import '../../../core/network/network_message.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -40,8 +42,15 @@ class PublicationScreen extends StatefulWidget {
 
 class _PublicationScreenState extends State<PublicationScreen> {
   PublicationModel? _publication;
+  bool _revokedHere = false;
 
-  bool _loading = false;
+  bool get _canPublish =>
+      widget.isQc &&
+      !_revokedHere &&
+      widget.batchStatus == 'APPROVED' &&
+      _publication?.isPublished != true;
+
+  bool _loading = true;
 
   bool _busy = false;
 
@@ -51,9 +60,7 @@ class _PublicationScreenState extends State<PublicationScreen> {
   void initState() {
     super.initState();
 
-    if (widget.batchStatus == 'PUBLISHED') {
-      _load();
-    }
+    _load();
   }
 
   Future<void> _load() async {
@@ -76,11 +83,13 @@ class _PublicationScreenState extends State<PublicationScreen> {
       setState(() {
         _publication = result;
       });
+    } on PublicationNotFound {
+      if (mounted) setState(() => _publication = null);
     } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
+        _error = networkMessage(error);
       });
     } finally {
       if (mounted) {
@@ -92,32 +101,39 @@ class _PublicationScreenState extends State<PublicationScreen> {
   }
 
   Future<void> _publish() async {
-    if (_busy || !widget.isQc) return;
+    if (_busy || !_canPublish) return;
 
+    bool includeApprovedPhotos = false;
     final confirmed = await showDialog<bool>(
       context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: const Text('Công bố hồ sơ?'),
 
-      builder: (context) => AlertDialog(
-        title: const Text('Công bố hồ sơ?'),
+          content: CheckboxListTile(
+            value: includeApprovedPhotos,
+            onChanged: (value) =>
+                updateDialog(() => includeApprovedPhotos = value == true),
+            title: const Text('Công khai tất cả ảnh minh chứng đã duyệt'),
+            subtitle: const Text(
+              'Người có mã QR sẽ xem được ảnh trong hồ sơ kiểm định này.',
+            ),
+          ),
 
-        content: const Text(
-          'Hồ sơ được phép công khai sẽ '
-          'được phát hành cùng mã QR.',
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+
+              child: const Text('Hủy'),
+            ),
+
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+
+              child: const Text('Công bố'),
+            ),
+          ],
         ),
-
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-
-            child: const Text('Hủy'),
-          ),
-
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-
-            child: const Text('Công bố'),
-          ),
-        ],
       ),
     );
 
@@ -135,6 +151,7 @@ class _PublicationScreenState extends State<PublicationScreen> {
         batchId: widget.batchId,
 
         version: widget.batchVersion,
+        includeApprovedPhotos: includeApprovedPhotos,
       );
 
       if (!mounted) return;
@@ -146,7 +163,7 @@ class _PublicationScreenState extends State<PublicationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
+        _error = networkMessage(error);
       });
     } finally {
       if (mounted) {
@@ -224,12 +241,13 @@ class _PublicationScreenState extends State<PublicationScreen> {
 
       setState(() {
         _publication = result;
+        _revokedHere = true;
       });
     } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
+        _error = networkMessage(error);
       });
     } finally {
       if (mounted) {
@@ -284,16 +302,18 @@ class _PublicationScreenState extends State<PublicationScreen> {
                     ),
                   ),
 
-                if (publication == null &&
-                    widget.isQc &&
-                    widget.batchStatus == 'APPROVED')
+                if (_canPublish)
                   FilledButton.icon(
                     onPressed: _busy ? null : _publish,
 
                     icon: const Icon(Icons.qr_code),
 
                     label: Text(
-                      _busy ? 'Đang công bố...' : 'Công bố và phát hành QR',
+                      _busy
+                          ? 'Đang công bố...'
+                          : publication == null
+                          ? 'Công bố và phát hành QR'
+                          : 'Công bố lại hồ sơ',
                     ),
                   ),
 
@@ -372,7 +392,11 @@ class _PublicationScreenState extends State<PublicationScreen> {
                 ],
 
                 if (publication != null && !publication.isPublished)
-                  const Center(child: Text('Hồ sơ không còn hiệu lực.')),
+                  Text(
+                    _canPublish
+                        ? 'Lô đã được duyệt lại. Có thể công bố phiên bản mới trên cùng mã QR.'
+                        : 'Hồ sơ đã thu hồi. Nhà vườn gửi lại lô để QC kiểm định và duyệt trước khi công bố lại.',
+                  ),
               ],
             ),
     );

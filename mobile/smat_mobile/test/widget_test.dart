@@ -10,8 +10,8 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    expect(find.text('Farmer • Đăng nhập'), findsOneWidget);
-    await tester.tap(find.text('Đăng nhập'));
+    expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
     await tester.pump();
     expect(find.text('Nhập tên đăng nhập và mật khẩu.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
