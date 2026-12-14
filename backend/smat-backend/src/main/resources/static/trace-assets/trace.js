@@ -111,10 +111,6 @@ function showStatus(title, message, retry = false) {
 
     $('gallery').replaceChildren();
 
-    $('heroPhoto').hidden = true;
-
-    $('heroPhoto').removeAttribute('src');
-
     $('largePhoto').removeAttribute('src');
 
     if ($('photoDialog').open) {
@@ -340,30 +336,6 @@ function renderGallery(data) {
     }
 
     $('gallerySection').hidden = ids.size === 0;
-
-    const firstPhotoId = [...ids][0];
-
-    const hero = $('heroPhoto');
-
-    if (firstPhotoId) {
-
-        hero.alt = 'Hình ảnh minh chứng tại vườn';
-
-        hero.onerror = () => {
-
-            hero.hidden = true;
-        };
-
-        hero.src = photoUrl(firstPhotoId);
-
-        hero.hidden = false;
-
-    } else {
-
-        hero.hidden = true;
-
-        hero.removeAttribute('src');
-    }
 }
 
 function renderTrace(result) {
@@ -372,7 +344,7 @@ function renderTrace(result) {
 
     setText(
         'cropName',
-        data.cropName ?? 'Nông sản'
+        data.cropName ? `Nông sản: ${data.cropName}` : 'Nông sản'
     );
 
     setText(

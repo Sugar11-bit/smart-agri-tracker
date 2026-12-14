@@ -27,6 +27,7 @@ import com.smat.backend.traceability.dto.*;
 import com.smat.backend.traceability.repository
         .TraceabilityRepository;
 
+import com.smat.backend.traceability.repository.TraceabilityOriginRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -42,6 +43,7 @@ public class TraceabilityPublicationService {
     private final TraceabilityRepository repository;
 
     private final HarvestBatchRepository batches;
+    private final TraceabilityOriginRepository origins;
 
     private final QcInspectionRepository inspections;
 
@@ -60,6 +62,7 @@ public class TraceabilityPublicationService {
             TraceabilityRepository repository,
 
             HarvestBatchRepository batches,
+            TraceabilityOriginRepository origins,
 
             QcInspectionRepository inspections,
 
@@ -80,6 +83,7 @@ public class TraceabilityPublicationService {
 
         this.repository = repository;
         this.batches = batches;
+        this.origins = origins;
         this.inspections = inspections;
 
         this.access = access;
@@ -268,6 +272,10 @@ public class TraceabilityPublicationService {
                 mapper.createObjectNode();
 
         result.put("schemaVersion", 1);
+        var cropName = review.path("origin").path("cropName");
+        if (cropName.isString() && !cropName.asString().isBlank()) {
+            result.set("cropName", cropName);
+        }
         result.put("includeApprovedPhotos", includeApprovedPhotos);
 
         result.set(
@@ -656,6 +664,12 @@ public class TraceabilityPublicationService {
             );
         }
 
+        ObjectNode data = (ObjectNode) parse(publication.snapshot());
+        if (data.path("cropName").asString("").isBlank()) {
+            // Older publications did not record the crop in the public snapshot.
+            data.put("cropName", origins.findByBatchId(batchId).cropName());
+        }
+
         return Map.of(
 
                 "status", "PUBLISHED",
@@ -669,7 +683,7 @@ public class TraceabilityPublicationService {
                 publication.publishedAt(),
 
                 "data",
-                parse(publication.snapshot())
+                data
         );
     }
 

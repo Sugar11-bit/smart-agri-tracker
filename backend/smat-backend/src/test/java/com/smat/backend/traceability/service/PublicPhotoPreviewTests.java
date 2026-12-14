@@ -15,15 +15,17 @@ class PublicPhotoPreviewTests {
     @Test
     void publishedSnapshotIncludesOnlyOptedInPhotoIdsFromApprovedReview() {
         var mapper = new ObjectMapper();
-        var service = new TraceabilityPublicationService(null, null, null, null, null,
+        var service = new TraceabilityPublicationService(null, null, null, null, null, null,
                 null, mapper, "https://test.invalid");
         var approved = mapper.createObjectNode();
         var review = approved.putObject("review");
         review.putObject("batch").put("batchCode", "test").put("productForm", "FRESH").put("totalQuantityKg", 1);
+        review.putObject("origin").put("cropName", "Xoài").put("farmName", "private");
         var log = review.putArray("logs").addObject();
         log.put("photos", "[{\"id\":27,\"sha256\":\"private\",\"fileSize\":123}]");
         log.put("activity_date", "2026-12-12").put("activity_type", "WATERING").put("notes", "private");
         var published = mapper.readTree(service.createPublicSnapshot(approved, true));
+        assertEquals("Xoài", published.path("cropName").asString());
         assertEquals(mapper.readTree("[{\"id\":27}]"), published.at("/timeline/0/photos"));
         assertFalse(published.toString().contains("private"));
         assertTrue(mapper.readTree(service.createPublicSnapshot(approved, false))
