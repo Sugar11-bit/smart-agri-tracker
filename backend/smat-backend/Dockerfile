@@ -24,4 +24,5 @@ COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65.0", "-jar", "app.jar"]
+# Leave room for JVM native memory on Render's 512 MB instance.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=45.0", "-jar", "app.jar"]
