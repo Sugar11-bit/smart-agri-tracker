@@ -194,22 +194,6 @@ function createTimelineItem(item) {
 
     article.append(date, title);
 
-    if (item.photos?.length) {
-
-        const images =
-            document.createElement('div');
-
-        images.className = 'gallery';
-
-        for (const photo of item.photos) {
-
-            images.appendChild(
-                createPhoto(photo.id)
-            );
-        }
-
-        article.appendChild(images);
-    }
 
     return article;
 }
@@ -230,8 +214,6 @@ function renderTimeline(data, publishedAt) {
 
             title: 'Thiết lập cây trồng',
 
-            photos: [],
-
             order: 0
 
         });
@@ -247,8 +229,6 @@ function renderTimeline(data, publishedAt) {
                 activityLabels[log.activityType]
                 ?? 'Hoạt động canh tác',
 
-            photos: log.photos ?? [],
-
             order: 1
 
         });
@@ -263,8 +243,6 @@ function renderTimeline(data, publishedAt) {
             title: 'Thu hoạch - '
                 + formatQuantity(harvest.quantityKg),
 
-            photos: [],
-
             order: 2
 
         });
@@ -277,8 +255,6 @@ function renderTimeline(data, publishedAt) {
             date: publishedAt,
 
             title: 'Công bố hồ sơ truy xuất',
-
-            photos: [],
 
             order: 3
 
@@ -369,17 +345,17 @@ function renderTrace(result) {
 
     setText('seasonYear', data.seasonYear);
 
-    setText('farmName', data.farmName);
+    setText('farmName', data.farmName ?? 'Chưa có dữ liệu');
 
-    setText('plotName', data.plotName);
+    setText('plotName', data.plotName ?? 'Chưa có dữ liệu');
 
     $('originSection').hidden = ![data.farmName, data.plotName, data.cropName, data.varietyName, data.cycleName].some(Boolean);
 
     setText('originCropName', data.cropName);
 
-    setText('varietyName', data.varietyName);
+    setText('varietyName', data.varietyName ?? 'Chưa có dữ liệu');
 
-    setText('cycleName', data.cycleName);
+    setText('cycleName', data.cycleName ?? 'Chưa có dữ liệu');
 
     setText(
         'publicationVersion',

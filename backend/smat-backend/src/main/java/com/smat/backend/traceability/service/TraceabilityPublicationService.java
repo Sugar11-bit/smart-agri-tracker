@@ -39,6 +39,8 @@ import java.util.*;
 
 @Service
 public class TraceabilityPublicationService {
+    private static final List<String> PUBLIC_ORIGIN_FIELDS =
+            List.of("cropName", "farmName", "plotName", "varietyName", "cycleName");
 
     private final TraceabilityRepository repository;
 
@@ -272,9 +274,12 @@ public class TraceabilityPublicationService {
                 mapper.createObjectNode();
 
         result.put("schemaVersion", 1);
-        var cropName = review.path("origin").path("cropName");
-        if (cropName.isString() && !cropName.asString().isBlank()) {
-            result.set("cropName", cropName);
+        var origin = review.path("origin");
+        if (origin.isObject()) {
+            for (String field : PUBLIC_ORIGIN_FIELDS) {
+                String value = origin.path(field).asString("");
+                result.put(field, value.isBlank() ? null : value);
+            }
         }
         result.put("includeApprovedPhotos", includeApprovedPhotos);
 
@@ -665,9 +670,15 @@ public class TraceabilityPublicationService {
         }
 
         ObjectNode data = (ObjectNode) parse(publication.snapshot());
-        if (data.path("cropName").asString("").isBlank()) {
-            // Older publications did not record the crop in the public snapshot.
-            data.put("cropName", origins.findByBatchId(batchId).cropName());
+        if (PUBLIC_ORIGIN_FIELDS.stream().anyMatch(field -> !data.has(field))) {
+            // Supply missing fields for legacy snapshots without changing stored publications.
+            JsonNode origin = mapper.valueToTree(origins.findByBatchId(batchId));
+            for (String field : PUBLIC_ORIGIN_FIELDS) {
+                if (!data.has(field)) {
+                    String value = origin.path(field).asString("");
+                    data.put(field, value.isBlank() ? null : value);
+                }
+            }
         }
 
         return Map.of(

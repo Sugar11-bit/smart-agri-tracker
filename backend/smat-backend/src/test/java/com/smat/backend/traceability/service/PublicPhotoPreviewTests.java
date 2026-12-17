@@ -20,12 +20,18 @@ class PublicPhotoPreviewTests {
         var approved = mapper.createObjectNode();
         var review = approved.putObject("review");
         review.putObject("batch").put("batchCode", "test").put("productForm", "FRESH").put("totalQuantityKg", 1);
-        review.putObject("origin").put("cropName", "Xoài").put("farmName", "private");
+        review.putObject("origin").put("cropName", "Xoài").put("farmName", "Farm A")
+                .put("plotName", "Plot A").put("varietyName", "Variety A").put("cycleName", "Cycle A")
+                .put("internalNote", "private");
         var log = review.putArray("logs").addObject();
         log.put("photos", "[{\"id\":27,\"sha256\":\"private\",\"fileSize\":123}]");
         log.put("activity_date", "2026-12-12").put("activity_type", "WATERING").put("notes", "private");
         var published = mapper.readTree(service.createPublicSnapshot(approved, true));
         assertEquals("Xoài", published.path("cropName").asString());
+        assertEquals("Farm A", published.path("farmName").asString());
+        assertEquals("Plot A", published.path("plotName").asString());
+        assertEquals("Variety A", published.path("varietyName").asString());
+        assertEquals("Cycle A", published.path("cycleName").asString());
         assertEquals(mapper.readTree("[{\"id\":27}]"), published.at("/timeline/0/photos"));
         assertFalse(published.toString().contains("private"));
         assertTrue(mapper.readTree(service.createPublicSnapshot(approved, false))
